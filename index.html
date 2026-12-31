@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VALORANT Map Selection</title>
+<title>ValorantHub</title>
 <style>
 :root{--red:#ff4655;--cyan:#00e5ff;--green:#35e58b;--panel:rgba(10,13,22,.9)}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080a10;color:#fff;font-family:Arial,sans-serif;overflow-x:hidden}body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,#ff46551c,transparent 48%),linear-gradient(180deg,transparent 65%,#05070d88);z-index:-1}
@@ -16,7 +16,42 @@ button{border:0;border-radius:9px;padding:13px 18px;font-weight:900;letter-spaci
 .overlay{display:none;position:fixed;inset:0;background:#02040bdc;z-index:5;align-items:center;justify-content:center;padding:20px}.overlay.show{display:flex}.modal{width:min(430px,100%);padding:25px;text-align:center;border-radius:17px;background:linear-gradient(145deg,#1a2433,#090d16);border:1px solid #ffffff40}.choices{display:flex;gap:12px;margin-top:18px}.choices button{flex:1}.def{background:linear-gradient(110deg,#00c8e8,#75f4ff)}
 @media(max-width:900px){.setup{grid-template-columns:1fr 210px 1fr}.layout{grid-template-columns:1fr}.maps{grid-template-columns:repeat(3,1fr)}}@media(max-width:600px){.app{padding:13px}.setup{grid-template-columns:1fr}.coinzone{order:-1}.maps{grid-template-columns:repeat(2,1fr)}.map{height:125px}.winnerbar{flex-direction:column}.winnerbar button{max-width:none}}
 .adminbtn{padding:7px 12px;font-size:10px;background:#263141;color:#fff;box-shadow:none}.modal.wide{width:min(620px,100%);max-height:90vh;overflow:auto}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.cols h3{font-size:12px;letter-spacing:2px}.cols button{display:block;width:100%;margin-bottom:7px;padding:10px;background:#263141;color:#fff;box-shadow:none;border:2px solid transparent}.cols button.sel{border-color:#f4c75b;background:#4a3d1c}
-</style></head>
+</style><style>
+body{background:radial-gradient(900px 500px at 85% -5%,#ff465540,transparent),radial-gradient(700px 500px at 0 100%,#1fd6c82b,transparent),linear-gradient(#ffffff08 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/44px 44px,#0a0f17;background-attachment:fixed}
+h1,h2,h3{font-family:Teko,Impact,sans-serif;text-transform:uppercase}
+#shell{max-width:1200px;animation:rise .45s ease}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+#shell>h1{font-size:clamp(44px,7vw,72px);text-align:left;border-left:8px solid #ff4655;padding-left:16px;color:#ece8e1;text-shadow:4px 4px 0 #ff465555}
+#shell .panel{position:relative;background:linear-gradient(145deg,#182231ee,#0e141eee);border:1px solid #ffffff1c;border-radius:4px;box-shadow:0 18px 40px #0007}
+#shell .panel::before{content:"";position:absolute;top:0;left:0;width:64px;height:3px;background:#ff4655}
+#shell .panel h2{font-size:30px;margin:0 0 10px;letter-spacing:2px}
+#shell button,.app button,#back{border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);transition:filter .2s,transform .2s}
+#shell button:hover,.app button:not(:disabled):hover,#back:hover{filter:brightness(1.2);transform:translateY(-2px)}
+button:focus-visible{outline:3px solid #1fd6c8;outline-offset:-4px}
+#shell input:focus,#shell textarea:focus,#shell select:focus{outline:2px solid #1fd6c8}
+#shell .row{padding:12px;margin-bottom:8px;border:0;border-left:3px solid #ff4655;background:#ffffff0a;transition:background .2s}#shell .row:hover{background:#ffffff16}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.stats div{padding:14px;background:#ffffff0a;border-bottom:3px solid #1fd6c8;text-transform:uppercase;font-size:12px;letter-spacing:2px}.stats b{display:block;font:700 54px/1 Teko,Impact,sans-serif}
+.bk{display:flex;gap:14px;overflow-x:auto;align-items:stretch}.bk>.panel{flex:1 0 290px;display:flex;flex-direction:column;justify-content:space-around}
+.map{transition:transform .2s,box-shadow .2s}.map:hover{transform:translateY(-6px);box-shadow:0 12px 28px #ff465566}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#0a0f17e6;backdrop-filter:blur(10px);border-bottom:1px solid #ff465566}.nav b{font:700 32px Teko,Impact,sans-serif;letter-spacing:4px}.nav span,.hero em{color:#ff4655;font-style:normal}
+#shell .nav button{background:transparent;color:#ece8e1;box-shadow:none;margin:0;padding:9px 13px}#shell .nav button:hover,#shell .nav button:last-child{background:#ff4655;color:#fff}
+.land .hero{display:flex;min-height:76vh;padding:40px 0}.hero>div{width:100%}.land .hero h1{font-size:clamp(56px,11vw,140px);max-width:900px}.kicker{color:#1fd6c8;letter-spacing:4px;font-size:13px}.lead{font-size:19px;max-width:560px;line-height:1.6;color:#b9c3cf}#auth{max-width:620px;min-height:64px;margin-top:26px}
+section,#auth,#top{scroll-margin-top:80px}section{padding:46px 0}.land section h2{font-size:52px;margin:0 0 18px;border-bottom:1px solid #fff2}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.cards article{padding:22px;background:#ffffff0a;border:1px solid #ffffff1c;transition:.25s}.cards article:hover{border-color:#ff4655;transform:translateY(-8px)}.cards i{font:700 60px/1 Teko,Impact,sans-serif;color:#ff4655;font-style:normal}.cards h3{font-size:30px;margin:8px 0}
+.land .tile{height:280px}.me{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:26px}.me>div:last-child{flex:1 1 260px}.avatar{width:100px;height:100px;display:grid;place-items:center;font:700 52px Teko,Impact,sans-serif;background:#ff4655;clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px)}
+footer{text-align:center;padding:30px;border-top:1px solid #fff2;color:#8793a2;font-size:12px}
+</style>
+<style>.bio p{font-size:17px;line-height:1.8;color:#c9d1db;max-width:70ch}.bio h3{font-size:36px;margin:0}.cards a{overflow-wrap:anywhere}.me{align-items:flex-start}</style>
+<style>
+#about{min-height:80vh;display:flex;flex-direction:column;justify-content:center}.land #about h2{font-size:clamp(64px,10vw,120px);line-height:1}
+#about .me{padding:clamp(28px,5vw,70px);gap:48px;align-items:center}#about .avatar{width:clamp(140px,22vw,260px);height:clamp(140px,22vw,260px);font-size:clamp(70px,11vw,130px)}
+#about .bio h3{font-size:clamp(46px,6vw,82px);line-height:1}#about .bio p{font-size:clamp(20px,2.4vw,30px);line-height:1.5;max-width:30ch;margin:16px 0 24px}
+.chips span{display:inline-block;margin:0 8px 8px 0;padding:9px 18px;border:1px solid #ff4655;font-size:16px}
+</style>
+<style>#about .gname{margin-top:10px;font:700 clamp(30px,4vw,48px) Teko,Impact,sans-serif;color:#ff4655;letter-spacing:6px}#about h4{margin:22px 0 10px;text-transform:uppercase;letter-spacing:2px;color:#1fd6c8}</style>
+</head>
 <body><main class="app">
 <div class="top"><span class="brand">VALORANT // COMPETITIVE TOOLS</span><button class="adminbtn" id="admin">ADMIN · EDIT MAPS</button><span class="eyebrow" id="status">● READY FOR VETO</span></div>
 <h1>MAP SELECTION</h1>
@@ -167,15 +202,21 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=()=>{ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-function show(html){app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");shell.innerHTML=`<h1>${t?esc(t.name):"VETO HUB"}</h1>`+html}
+function show(html){app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");shell.innerHTML=`<h1>${t?esc(t.name):"VALORANT HUB"}</h1>`+html}
 const on=(id,f)=>$(id).onclick=f;
 const each=(a,f)=>shell.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(b.dataset[a]));
 
-function signIn(){t=null;show(`<div class="land"><div class="hero"><div><h1>Want to start a tournament?</h1><p>Register your teams, run the coin toss and map veto, and let the bracket move the winners forward.</p></div><div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div>
-<h2>What you can run</h2><div class="panel"><p><b>Coin toss</b>: online flip or a real coin at LAN.</p><p><b>Map veto</b>: BO3 and BO5 with side selection and a decider toss.</p><p><b>Bracket</b>: single elimination that updates as you record results.</p></div>
-<h2>Maps in rotation</h2><div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent 50%,#05070dcc),url('${images[n]||""}')">${n}</div>`).join("")}</div>
-<h2>About me</h2><div class="panel"><p>I’m <b>Digdarsak Panda</b>, a BCA student at Siksha ‘O’ Anusandhan Deemed to be University. I built this to make running Valorant tournaments simpler.</p><a href="https://github.com/digdarsak" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/digdarsak-panda-668038372" target="_blank" rel="noopener">LinkedIn</a></div><p class="muted">Fan-made project, not affiliated with Riot Games.</p></div>`);
+function signIn(){t=null;show(`<div class="land">
+<nav class="nav"><b>VALORANT<span>HUB</span></b><div><button data-go="top">Home</button><button data-go="info">Info</button><button data-go="rotation">Maps</button><button data-go="about">About</button><button data-go="contact">Contact</button><button data-go="auth">Sign in</button></div></nav>
+<header class="hero" id="top"><div><p class="kicker">// VALORANT TOURNAMENT SYSTEM</p><h1>Want to start a <em>tournament?</em></h1><p class="lead">Register your teams, toss the coin, veto the maps and watch the bracket move winners forward.</p><div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div></header>
+<div class="stats"><div><b>${ALL_MAPS.length}</b>Maps supported</div><div><b>32</b>Teams maximum</div><div><b>BO3 · BO5</b>Series formats</div></div>
+<section id="info"><h2>How it works</h2><div class="cards">${[["Register teams","Add 2 to 32 teams, with players if you like."],["Set the bracket","Choose who faces whom in round one."],["Toss and veto","Ban, pick and choose sides, online or at LAN."],["Crown a champion","Record winners and the bracket updates itself."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("")}</div></section>
+<section id="rotation"><h2>Maps in rotation</h2><div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent 50%,#05070dcc),url('${images[n]||""}')">${n}</div>`).join("")}</div></section>
+<section id="about"><h2>About me</h2><div class="panel me"><div class="avatar">DP</div><div class="bio"><h3>Digdarsak Panda</h3><div class="gname">GAMING NAME- IKARIX</div><p>BCA student at Siksha ‘O’ Anusandhan. I built ValorantHub to make running Valorant tournaments simple.</p><div class="chips"><span>Ex Esports Player</span></div><h4>My competitive experience</h4><div class="chips">${["VALORANT","VALORANT Mobile","BGMI","PUBG Mobile","PUBG: New State","Call of Duty"].map(x=>`<span>${x}</span>`).join("")}</div><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">Instagram · @ikarix_og</a></div></div></section>
+<section id="contact"><h2>Contact us</h2><div class="cards"><article><h3>Email</h3><p><a href="mailto:digdarsakpanda@gmail.com">digdarsakpanda@gmail.com</a></p></article><article><h3>Instagram</h3><p><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">@ikarix_og</a></p></article><article><h3>GitHub</h3><p><a href="https://github.com/digdarsak" target="_blank" rel="noopener">github.com/digdarsak</a></p></article><article><h3>LinkedIn</h3><p><a href="https://www.linkedin.com/in/digdarsak-panda-668038372" target="_blank" rel="noopener">Connect with me</a></p></article></div></section>
+<footer>VALORANTHUB · Fan-made project, not affiliated with Riot Games.</footer></div>`);
  shell.querySelector("h1:not(.hero h1)").remove();
+ each("go",id=>$(id).scrollIntoView({behavior:"smooth",block:"start"}));
  window.onart=()=>{const x=shell.querySelectorAll(".tile");x.forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent 50%,#05070dcc),url('${images[CURRENT_POOL[i]]||""}')`)};
  authBox(null,"")}
 function authBox(reg,email){
@@ -204,10 +245,13 @@ function authBox(reg,email){
  $("auth").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")$("go").click()}}
 function enter(u){user=u;sessionStorage.setItem("vt_user",u);data=load("vt_data_"+u,{list:[]});dash()}
 
-function dash(){t=null;show(`<div class="panel"><button id="new">START NEW TOURNAMENT</button><button id="exp">DOWNLOAD BACKUP</button><button id="out">SIGN OUT</button><p class="muted">Restore a backup: <input id="imp" type="file" accept=".json"></p></div><div class="panel"><h2>YOUR TOURNAMENTS</h2>${data.list.map((x,i)=>`<div class="row"><b>${esc(x.name)}</b><span><button data-open="${i}">${champion(x)===null?"CONTINUE":"VIEW RESULTS"}</button><button data-del="${i}">DELETE</button></span></div>`).join("")||'<p class="muted">No tournaments yet. Start one above.</p>'}</div>`);
+function dash(){t=null;
+ const rows=done=>data.list.map((x,i)=>{const c=champion(x);if((c!==null)!==done)return"";
+  return `<div class="row"><b>${esc(x.name)}${done?` · Champion: ${esc(x.teams[c].name)}`:""}</b><span><button data-open="${i}">${done?"VIEW RESULTS":"CONTINUE TOURNAMENT"}</button>${done?"":`<button data-del="${i}">DELETE</button>`}</span></div>`}).join("");
+ const live=rows(false),past=rows(true);
+ const champs=data.list.filter(x=>champion(x)!==null).length;
+ show(`<div class="stats"><div><b>${data.list.length}</b>Hosted</div><div><b>${data.list.length-champs}</b>Ongoing</div><div><b>${champs}</b>Completed</div></div><div class="panel"><button id="new">START NEW TOURNAMENT</button><button id="out">SIGN OUT</button></div>${live?`<div class="panel"><h2>ONGOING</h2>${live}</div>`:""}<div class="panel"><h2>PAST TOURNAMENTS</h2>${past||'<p class="muted">Completed tournaments will appear here.</p>'}</div>`);
  on("new",setup);on("out",()=>{if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");signIn()});
- on("exp",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="veto-backup.json";a.click()});
- $("imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.list))throw 0;if(confirm("Replace your tournaments with this backup?")){data=d;save();dash()}}catch(x){alert("That is not a valid backup file.")}};
  each("open",i=>{t=data.list[i];activeMaps=[...t.maps];bracket()});
  each("del",i=>{if(confirm("Delete this tournament permanently?")){data.list.splice(i,1);save();dash()}})}
 
@@ -225,18 +269,19 @@ function winOf(x,r,m){const a=sideOf(x,r,m,0),b=sideOf(x,r,m,1);if(a===null)retu
 const rounds=x=>Math.log2(x.slots.length);
 const champion=x=>winOf(x,rounds(x)-1,0)??null;
 
-function bracket(){const locked=Object.keys(t.w).length||Object.keys(t.m).length,nm=i=>i===null?"BYE":i===undefined?"TBD":esc(t.teams[i].name);
- let h=`<div class="panel"><button id="home">DASHBOARD</button><button id="pool">EDIT MAP POOL</button><p class="muted">Maps: ${t.maps.join(", ")}</p></div>`;
+function bracket(){const done=champion(t)!==null;const locked=Object.keys(t.w).length||Object.keys(t.m).length,nm=i=>i===null?"BYE":i===undefined?"TBD":esc(t.teams[i].name);
+ let h=`<div class="panel"><button id="home">DASHBOARD</button>${done?"":'<button id="pool">EDIT MAP POOL</button>'}<p class="muted">Maps: ${t.maps.join(", ")}</p></div>`;
  if(champion(t)!==null)h+=`<div class="panel"><h2>CHAMPION: ${nm(champion(t))}</h2></div>`;
  if(!locked)h+=`<div class="panel"><h2>WHO FACES WHOM</h2>${t.slots.map((v,i)=>(i%2?"":`<p>Match ${i/2+1}</p>`)+(v===null?'<p class="muted">BYE</p>':`<select data-slot="${i}">${t.teams.map((x,j)=>`<option value="${j}" ${j===v?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`)).join("")}<p class="muted">Picking a team swaps it with the one it replaces. Pairings lock once a match starts.</p></div>`;
+ h+='<div class="bk">';
  for(let r=0;r<rounds(t);r++){h+=`<div class="panel"><h2>${r===rounds(t)-1?"FINAL":"ROUND "+(r+1)}</h2>`;
   for(let m=0;m<t.slots.length>>(r+1);m++){const a=sideOf(t,r,m,0),b=sideOf(t,r,m,1),k=r+"-"+m,w=winOf(t,r,m);
-   h+=`<div class="row"><span>${nm(a)} vs ${nm(b)}${w!=null?` · <b>${nm(w)} advances</b>`:""}</span><span>${a!=null&&b!=null?`<button data-play="${k}">${t.m[k]?"CONTINUE VETO":"START VETO"}</button>${w==null?`<button data-won="${k}:${a}">${nm(a)} WON</button><button data-won="${k}:${b}">${nm(b)} WON</button>`:`<button data-undo="${k}">UNDO RESULT</button>`}`:""}</span></div>`}
+   h+=`<div class="row"><span>${nm(a)} vs ${nm(b)}${w!=null?` · <b>${nm(w)} advances</b>`:""}</span><span>${!done&&a!=null&&b!=null?`<button data-play="${k}">${t.m[k]?"CONTINUE VETO":"START VETO"}</button>${w==null?`<button data-won="${k}:${a}">${nm(a)} WON</button><button data-won="${k}:${b}">${nm(b)} WON</button>`:`<button data-undo="${k}">UNDO RESULT</button>`}`:""}</span></div>${t.m[k]?`<details><summary>Veto log: ${nm(a)} vs ${nm(b)}</summary><div class="feed">${t.m[k].feed}</div></details>`:""}`}
   h+="</div>"}
- show(h);on("home",dash);on("pool",()=>$("admin").click());
+ h+="</div>";show(h);on("home",dash);if(!done)on("pool",()=>$("admin").click());
  shell.querySelectorAll("[data-slot]").forEach(el=>el.onchange=()=>{const i=+el.dataset.slot,v=+el.value,j=t.slots.indexOf(v);t.slots[j]=t.slots[i];t.slots[i]=v;save();bracket()});
  each("play",play);
- each("won",s=>{const [k,i]=s.split(":");if(confirm(`Confirm ${t.teams[i].name} won this match?`)){t.w[k]=+i;save();bracket()}});
+ each("won",s=>{const [k,i]=s.split(":");if(confirm(`Confirm ${t.teams[i].name} won this match?`+(+k.split("-")[0]===rounds(t)-1?" This is the final: the tournament will be locked and cannot be edited.":""))){t.w[k]=+i;save();bracket()}});
  each("undo",k=>{if(!confirm("Undo this result? Later matches that depend on it are cleared."))return;let [r,m]=k.split("-").map(Number);delete t.w[k];while(++r<rounds(t)){m>>=1;delete t.w[r+"-"+m];delete t.m[r+"-"+m]}save();bracket()})}
 
 function play(k){const [r,m]=k.split("-").map(Number),s=t.m[k];
