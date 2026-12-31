@@ -16,6 +16,40 @@ button{border:0;border-radius:9px;padding:13px 18px;font-weight:900;letter-spaci
 .overlay{display:none;position:fixed;inset:0;background:#02040bdc;z-index:5;align-items:center;justify-content:center;padding:20px}.overlay.show{display:flex}.modal{width:min(430px,100%);padding:25px;text-align:center;border-radius:17px;background:linear-gradient(145deg,#1a2433,#090d16);border:1px solid #ffffff40}.choices{display:flex;gap:12px;margin-top:18px}.choices button{flex:1}.def{background:linear-gradient(110deg,#00c8e8,#75f4ff)}
 @media(max-width:900px){.setup{grid-template-columns:1fr 210px 1fr}.layout{grid-template-columns:1fr}.maps{grid-template-columns:repeat(3,1fr)}}@media(max-width:600px){.app{padding:13px}.setup{grid-template-columns:1fr}.coinzone{order:-1}.maps{grid-template-columns:repeat(2,1fr)}.map{height:125px}.winnerbar{flex-direction:column}.winnerbar button{max-width:none}}
 .adminbtn{padding:7px 12px;font-size:10px;background:#263141;color:#fff;box-shadow:none}.modal.wide{width:min(620px,100%);max-height:90vh;overflow:auto}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.cols h3{font-size:12px;letter-spacing:2px}.cols button{display:block;width:100%;margin-bottom:7px;padding:10px;background:#263141;color:#fff;box-shadow:none;border:2px solid transparent}.cols button.sel{border-color:#f4c75b;background:#4a3d1c}
+
+/* Fix collapsed authentication tab: prevent it stretching beside the open form */
+#auth { align-items: flex-start !important; }
+#auth > .pane.closed {
+  align-self: flex-start !important;
+  flex: 0 0 88px !important;
+  width: 88px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 42px !important;
+}
+#auth > .pane.closed .tab {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 8px 10px !important;
+  writing-mode: horizontal-tb !important;
+  transform: none !important;
+  white-space: nowrap;
+  font-size: 11px !important;
+  line-height: 1.2;
+}
+#auth > .pane.open {
+  align-self: flex-start !important;
+}
+@media (max-width: 700px) {
+  #auth > .pane.closed {
+    flex-basis: 78px !important;
+    width: 78px !important;
+  }
+}
+
 </style><style>
 body{background:radial-gradient(900px 500px at 85% -5%,#ff465540,transparent),radial-gradient(700px 500px at 0 100%,#1fd6c82b,transparent),linear-gradient(#ffffff08 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/44px 44px,#0a0f17;background-attachment:fixed}
 h1,h2,h3{font-family:Teko,Impact,sans-serif;text-transform:uppercase}
@@ -51,6 +85,53 @@ footer{text-align:center;padding:30px;border-top:1px solid #fff2;color:#8793a2;f
 .chips span{display:inline-block;margin:0 8px 8px 0;padding:9px 18px;border:1px solid #ff4655;font-size:16px}
 </style>
 <style>#about .gname{margin-top:10px;font:700 clamp(30px,4vw,48px) Teko,Impact,sans-serif;color:#ff4655;letter-spacing:6px}#about h4{margin:22px 0 10px;text-transform:uppercase;letter-spacing:2px;color:#1fd6c8}</style>
+
+<style>
+/* Layout and typography refinement only — existing content and behaviour unchanged. */
+#shell{max-width:1120px;padding:0 24px 48px;margin:0 auto}
+#shell>h1{font-size:clamp(34px,4.5vw,52px);letter-spacing:2px;line-height:1.08;margin:28px 0 30px;padding-left:14px;border-left-width:4px;text-shadow:2px 2px 0 #ff465533}
+#shell .land{max-width:100%;}
+#shell .land .hero{min-height:0;padding:76px 0 56px;align-items:center}
+#shell .land .hero>div{max-width:760px}
+#shell .land .hero h1{font-size:clamp(42px,6.2vw,76px);line-height:1.04;letter-spacing:1px;max-width:720px;margin:14px 0 18px;text-align:left;text-shadow:2px 2px 0 #ff465533}
+#shell .kicker{font-size:11px;letter-spacing:2px}
+#shell .lead{font-size:16px;line-height:1.65;max-width:520px}
+#shell .nav{padding:10px 14px}
+#shell .nav b{font-size:25px;letter-spacing:2px}
+#shell .nav button{font-size:11px;letter-spacing:.4px;padding:8px 10px}
+#shell section{padding:34px 0;min-height:0;display:block}
+#shell .land section h2{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:1.5px;margin:0 0 18px;padding:0 0 10px;text-align:left;border-bottom:1px solid #ffffff24}
+#shell .cards{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+#shell .cards article{padding:18px}
+#shell .cards i{font-size:38px}
+#shell .cards h3{font-size:20px;letter-spacing:.5px;margin:6px 0}
+#shell .cards p,#shell .cards a{font-size:14px;line-height:1.6}
+#shell .land .tile{height:190px}
+#shell #about{min-height:0;display:flex;justify-content:flex-start}
+#shell #about .me{padding:28px;gap:28px;align-items:center}
+#shell #about .avatar{width:112px;height:112px;font-size:56px;flex:0 0 112px}
+#shell #about .bio h3{font-size:clamp(26px,3vw,36px);line-height:1.15}
+#shell #about .bio p{font-size:15px;line-height:1.7;max-width:58ch;margin:12px 0 18px}
+#shell #about .gname{font-size:clamp(19px,2.5vw,27px);letter-spacing:2px}
+#shell .chips span{font-size:12px;padding:6px 10px;margin:0 6px 6px 0}
+#shell #about h4{font-size:12px;letter-spacing:1.5px;margin:18px 0 9px}
+#shell footer{padding:22px 10px;text-align:left}
+.app{max-width:1240px;padding:22px 28px 40px}
+.app>h1{font-size:clamp(28px,3.4vw,42px);letter-spacing:3px;text-align:left;margin:28px 0 24px}
+.app .setup{grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr);gap:18px}
+.app .team{min-height:126px;padding:18px}
+.app .coin{width:108px;height:108px}
+.app .panel h2,.app .head h2{font-size:13px;letter-spacing:1.8px}
+.app .layout{grid-template-columns:minmax(0,1fr) 285px;gap:14px}
+.app .maps{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.app .map{height:126px}
+.app .map strong{font-size:15px;letter-spacing:1px}
+.app button{font-size:11px;letter-spacing:.6px;padding:11px 14px}
+.app .winnerbar{justify-content:flex-start}
+.app .winnerbar button{max-width:calc(50% - 6px)}
+@media(max-width:850px){#shell{padding:0 18px 36px}.app{padding:18px}.app .setup{grid-template-columns:1fr 150px 1fr}.app .layout{grid-template-columns:1fr}.app .maps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#shell{padding:0 14px 28px}#shell .nav{position:relative;align-items:flex-start}#shell .nav>div{display:flex;flex-wrap:wrap;gap:4px}#shell .land .hero{padding:48px 0 34px}#shell .land .hero h1{font-size:clamp(38px,10vw,54px)}#shell section{padding:25px 0}#shell #about .me{padding:20px;gap:18px}#shell #about .avatar{width:76px;height:76px;flex-basis:76px;font-size:40px}.app{padding:14px}.app>h1{font-size:27px;letter-spacing:2px;margin:22px 0}.app .setup{grid-template-columns:1fr}.app .coinzone{order:-1}.app .coin{width:96px;height:96px}.app .maps{grid-template-columns:repeat(2,minmax(0,1fr))}.app .map{height:116px}.app .winnerbar{flex-direction:row}.app .winnerbar button{max-width:50%;font-size:10px;padding:10px 7px}.app .tossmode{flex-wrap:wrap}}
+</style>
 </head>
 <body><main class="app">
 <div class="top"><span class="brand">VALORANT // COMPETITIVE TOOLS</span><button class="adminbtn" id="admin">ADMIN · EDIT MAPS</button><span class="eyebrow" id="status">● READY FOR VETO</span></div>
@@ -303,4 +384,20 @@ if(fb){signIn();fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(
 else{const u=sessionStorage.getItem("vt_user");u?enter(u):signIn()}
 })();
 </script>
-</body></html>
+</body></html><style>
+/* Compact sign-in / registration controls */
+#auth{gap:7px;max-width:410px;width:100%;align-items:flex-start;}
+#auth .pane{flex:1 1 0;}
+#auth .pane.open{flex-grow:4;padding:9px 10px;max-width:330px;}
+#auth .pane.open h2{font-size:19px;line-height:1.1;margin:4px 0 7px;}
+#auth .pane.open input{box-sizing:border-box;width:100%;padding:6px 8px;margin:3px 0;font-size:12px;min-height:30px;line-height:1.2;}
+#auth .pane.open button{padding:6px 10px;font-size:11px;min-height:29px;margin:4px 3px 3px 0;line-height:1.2;}
+#auth .pane.open p{font-size:10px;line-height:1.3;margin:5px 0;}
+#auth .pane:not(.open) .tab{font-size:11px;min-height:34px;padding:7px 9px;}
+@media(max-width:700px){
+  #auth{max-width:100%;gap:6px;}
+  #auth .pane.open{padding:8px;max-width:none;}
+  #auth .pane.open h2{font-size:18px;}
+  #auth .pane.open input{font-size:12px;min-height:29px;}
+}
+</style>
