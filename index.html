@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VALORANT Map Selection</title>
+<style>
+:root{--red:#ff4655;--cyan:#00e5ff;--green:#35e58b;--panel:rgba(10,13,22,.9)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080a10;color:#fff;font-family:Arial,sans-serif;overflow-x:hidden}body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,#ff46551c,transparent 48%),linear-gradient(180deg,transparent 65%,#05070d88);z-index:-1}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,#05070de8,#05070d99),url("https://wallpapers.com/images/high/valorant-computer-red-shining-background-wark5foyi8sgjqkv.webp") center/cover fixed;z-index:-1}
+.app{max-width:1450px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;color:#bfc8d5;font-size:11px;letter-spacing:3px}.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #ff465566;border-radius:999px;background:#ff46551a;color:#ffd4cb;font-weight:800;box-shadow:0 0 22px #ff465522}.brand{color:var(--red);font-weight:900}h1{text-align:center;letter-spacing:7px;font-size:clamp(28px,4vw,50px);color:#ff8c65;text-shadow:0 0 25px #ff465588}
+.setup{display:grid;grid-template-columns:1fr 260px 1fr;gap:20px;align-items:center}.team{padding:20px;min-height:150px;border:1px solid #ffffff45;border-radius:17px;background:linear-gradient(145deg,#18202deF,#090e18f2);box-shadow:0 14px 40px #0008,inset 0 1px #ffffff18;transition:.25s}.team:hover{transform:translateY(-3px);box-shadow:0 18px 42px #000a,0 0 24px #ff465522}.team:first-child{border-color:#ff465577}.team:last-child{border-color:#00dfff77}label{display:block;font-size:11px;letter-spacing:2px;font-weight:bold;margin-bottom:10px}input{width:100%;padding:14px;border-radius:9px;border:1px solid #ffffff44;background:#303946;color:white;font-weight:bold}
+.coinzone{text-align:center}.coin{width:130px;height:130px;margin:0 auto 14px;position:relative;transform-style:preserve-3d;filter:drop-shadow(0 0 22px #ffd35b99) drop-shadow(0 0 42px #ff9f4388);transition:filter .2s}.coin:after{content:"";position:absolute;inset:-13px;border-radius:50%;border:1px solid #ffd66c66;box-shadow:0 0 25px #ffbd4b44;pointer-events:none}.face{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;backface-visibility:hidden;border:7px ridge #f4c75b;background:radial-gradient(circle at 30% 25%,#fff4a9,#e8a92e 48%,#8c4c08);color:#542b00;font-weight:1000;font-size:23px;box-shadow:inset 0 0 0 5px #ffe69a}.tail{transform:rotateY(180deg);background:radial-gradient(circle at 30% 25%,#e8f8ff,#75b8d9 48%,#164e75);border-color:#a6eaff;color:#07304b}
+.spinning{animation:spin 1.25s cubic-bezier(.12,.72,.18,1) forwards}@keyframes spin{0%{transform:rotateY(0) scale(1)}25%{transform:rotateY(900deg) scale(1.1)}65%{transform:rotateY(2520deg) scale(1.12)}100%{transform:rotateY(var(--end)) scale(1)}}
+button{border:0;border-radius:9px;padding:13px 18px;font-weight:900;letter-spacing:1px;cursor:pointer;background:linear-gradient(110deg,#ff4655,#ffb347);color:#111;box-shadow:0 5px 18px #ff465544;transition:transform .18s,filter .18s,box-shadow .18s}button:hover{filter:brightness(1.15);transform:translateY(-2px);box-shadow:0 8px 25px #ff465566}button:hover{filter:brightness(1.12);transform:translateY(-1px)}button:disabled{opacity:.45;cursor:default}.modebar,.winnerbar{display:flex;justify-content:center;gap:12px;margin:18px 0}.tossmode{display:flex;justify-content:center;align-items:center;gap:10px;margin:16px 0 4px;color:#aeb9c9;font-size:10px;letter-spacing:2px;font-weight:900}.tossmode button{padding:9px 15px;background:#182231;color:#cbd6e5;border:1px solid #ffffff24;box-shadow:none}.tossmode button.active{background:linear-gradient(110deg,#ff4655,#ffb347);color:#10131b;border-color:transparent;box-shadow:0 0 20px #ff465544}.tossnote{text-align:center;color:#9eabbc;font-size:10px;letter-spacing:1px;margin-top:8px}.mode{background:#283140;color:white;box-shadow:none}.mode.active{background:linear-gradient(110deg,#ff4655,#ffb347);color:#111}.winnerbar button{flex:1;max-width:50%;background:#263141;color:#dce6f4;box-shadow:none}.winnerbar .active{background:linear-gradient(110deg,#ff4655,#ffb347);color:#111}.winnerbar .blue.active{background:linear-gradient(110deg,#00b9d8,#72f3ff)}
+.layout{display:grid;grid-template-columns:1fr 310px;gap:18px}.panel{background:var(--panel);border:1px solid #ffffff30;border-radius:16px;padding:17px;backdrop-filter:blur(10px)}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.head h2,.panel h2{font-size:13px;letter-spacing:3px}.hint{font-size:10px;color:#aab3c3}.maps{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}.map{height:145px;position:relative;overflow:hidden;border:2px solid #ffffff35;border-radius:11px;cursor:pointer;background:linear-gradient(135deg,#29384b,#111722)}.map img{width:100%;height:100%;object-fit:cover;filter:brightness(.78)}.map:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#05070df0)}.map strong{position:absolute;bottom:11px;left:11px;z-index:1;font-size:19px;letter-spacing:2px}.tag{position:absolute;right:8px;top:8px;z-index:2;font-size:9px;font-weight:bold;padding:6px 8px;border-radius:5px;background:#10151ddd}.map.banned{border-color:var(--red);box-shadow:0 0 14px #ff465566}.map.banned img{filter:grayscale(.8) brightness(.4)}.map.banned .tag{background:var(--red)}.map.picked{border-color:var(--green);box-shadow:0 0 14px #35e58b66}.map.picked .tag{background:var(--green);color:#062314}.map.decider{border-color:#f4c75b}.map.decider .tag{background:#f4c75b;color:#211500}.map.locked{cursor:default;opacity:.65}.step{padding:14px;background:#1a2230;border:1px solid #ffffff20;border-radius:11px;margin-bottom:15px}.stepno{font-size:10px;color:#ff7180;font-weight:bold;letter-spacing:2px}.steptitle{font-weight:bold;margin:8px 0}.muted{color:#aab3c3;font-size:12px}.feed{max-height:300px;overflow:auto}.feed div{padding:9px 0;border-bottom:1px solid #ffffff15;font-size:12px;color:#dce4ef}.reset{width:100%;margin-top:15px;background:#263141;color:white;box-shadow:none;border:1px solid #ffffff30}
+.overlay{display:none;position:fixed;inset:0;background:#02040bdc;z-index:5;align-items:center;justify-content:center;padding:20px}.overlay.show{display:flex}.modal{width:min(430px,100%);padding:25px;text-align:center;border-radius:17px;background:linear-gradient(145deg,#1a2433,#090d16);border:1px solid #ffffff40}.choices{display:flex;gap:12px;margin-top:18px}.choices button{flex:1}.def{background:linear-gradient(110deg,#00c8e8,#75f4ff)}
+@media(max-width:900px){.setup{grid-template-columns:1fr 210px 1fr}.layout{grid-template-columns:1fr}.maps{grid-template-columns:repeat(3,1fr)}}@media(max-width:600px){.app{padding:13px}.setup{grid-template-columns:1fr}.coinzone{order:-1}.maps{grid-template-columns:repeat(2,1fr)}.map{height:125px}.winnerbar{flex-direction:column}.winnerbar button{max-width:none}}
+.adminbtn{padding:7px 12px;font-size:10px;background:#263141;color:#fff;box-shadow:none}.modal.wide{width:min(620px,100%);max-height:90vh;overflow:auto}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.cols h3{font-size:12px;letter-spacing:2px}.cols button{display:block;width:100%;margin-bottom:7px;padding:10px;background:#263141;color:#fff;box-shadow:none;border:2px solid transparent}.cols button.sel{border-color:#f4c75b;background:#4a3d1c}
+</style></head>
+<body><main class="app">
+<div class="top"><span class="brand">VALORANT // COMPETITIVE TOOLS</span><button class="adminbtn" id="admin">ADMIN · EDIT MAPS</button><span class="eyebrow" id="status">● READY FOR VETO</span></div>
+<h1>MAP SELECTION</h1>
+<section class="setup">
+<div class="team"><label>TEAM 01</label><input id="team1" value="TEAM ALPHA" maxlength="24"></div>
+<div class="coinzone"><div class="coin" id="coin"><div class="face">HEADS</div><div class="face tail">TAILS</div></div><button id="toss">FLIP COIN</button><div class="tossnote" id="tossnote">ONLINE MATCH · RANDOM DIGITAL TOSS</div></div>
+<div class="team"><label>TEAM 02</label><input id="team2" value="TEAM OMEGA" maxlength="24"></div>
+</section>
+<div class="tossmode"><span>TOSS TYPE</span><button class="active" id="onlineMode">ONLINE</button><button id="lanMode">LAN / PHYSICAL</button></div><div class="modebar"><button class="mode active" id="bo3">BO3</button><button class="mode" id="bo5">BO5</button></div>
+<div class="winnerbar"><button id="w0">TEAM ALPHA WON TOSS</button><button class="blue" id="w1">TEAM OMEGA WON TOSS</button></div>
+<div class="layout"><section class="panel"><div class="head"><h2>MAP POOL</h2><span class="hint" id="hint">7 MAPS · SELECT THE TOSS WINNER</span></div><div class="maps" id="maps"></div></section>
+<aside class="panel"><h2>VETO SEQUENCE</h2><div class="step"><div class="stepno" id="stepno">STEP 00</div><div class="steptitle" id="steptitle">Flip the opening toss</div><div class="muted" id="stepteam">Choose which team won the toss to begin.</div></div><h2>MATCH ACTIVITY</h2><div class="feed" id="feed"><div>Awaiting opening toss result.</div></div><button class="reset" id="reset">RESET MATCH</button></aside></div>
+</main>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+<script>
+const ALL_MAPS=["Abyss","Ascent","Bind","Breeze","Corrode","Fracture","Haven","Icebox","Lotus","Pearl","Split","Summit","Sunset"];
+const CURRENT_POOL=["Abyss","Bind","Corrode","Haven","Lotus","Summit","Sunset"]; // V26 Act 6
+const images={"Lotus": "https://raw.communitydragon.org/val/latest/shootergame/content/ui/outofgame/transitions/assets/loading_lotus.png", "Haven": "https://raw.communitydragon.org/val/latest/shootergame/content/ui/outofgame/transitions/assets/loading_haven.png", "Fracture": "https://static.wikia.nocookie.net/valorant/images/f/fc/Loading_Screen_Fracture.png/revision/latest?cb=20210908143656", "Pearl": "https://raw.communitydragon.org/val/latest/shootergame/content/ui/outofgame/transitions/assets/loading_pearl.png", "Split": "https://raw.communitydragon.org/val/latest/shootergame/content/ui/outofgame/transitions/assets/loading_split.png", "Breeze": "https://raw.communitydragon.org/val/latest/shootergame/content/ui/outofgame/transitions/assets/valorant_loading_breeze.png", "Ascent": "https://raw.communitydragon.org/val/latest/shootergame/content/ui/outofgame/transitions/assets/loading_ascent.png"};
+let activeMaps=[...CURRENT_POOL];
+try{const v=JSON.parse(localStorage.getItem("vetoPool"));if(Array.isArray(v)&&v.length===7&&new Set(v).size===7&&v.every(n=>ALL_MAPS.includes(n)))activeMaps=v}catch(e){}
+const freshPool=()=>activeMaps.map(name=>({name,url:images[name]||"",status:"available"}));
+let mode=3,winner=null,step=0,started=false,deciderIndex=-1,tossMode="online";
+let pool=freshPool();
+const $=id=>document.getElementById(id),team=i=>($(i?"team2":"team1").value.trim()||`TEAM ${i+1}`);
+const sequence=()=>mode===3?["ban","ban","pick","pick","ban","ban","decider"]:["ban","ban","pick","pick","pick","pick","decider"];
+function render(){
+ $("onlineMode").classList.toggle("active",tossMode==="online");$("lanMode").classList.toggle("active",tossMode==="lan");$("tossnote").textContent=tossMode==="online"?"ONLINE MATCH · RANDOM DIGITAL TOSS":"LAN MATCH · FLIP A REAL COIN, THEN RECORD IT";$("toss").textContent=tossMode==="online"?"FLIP COIN":"RECORD PHYSICAL TOSS";
+ $("bo3").classList.toggle("active",mode===3);$("bo5").classList.toggle("active",mode===5);
+ $("w0").textContent=team(0).toUpperCase()+" WON TOSS";$("w1").textContent=team(1).toUpperCase()+" WON TOSS";
+ $("w0").classList.toggle("active",winner===0);$("w1").classList.toggle("active",winner===1);
+ const seq=sequence(),done=step>=seq.length,kind=seq[step],actor=winner===null?null:([0,2,4].includes(step)?winner:1-winner);
+ $("stepno").textContent=done?"COMPLETE":`STEP ${String(step+1).padStart(2,"0")}`;
+ $("steptitle").textContent=done?"MAPS LOCKED":winner===null?"Flip the opening toss":kind==="ban"?"Select a map to ban":kind==="pick"?"Select a map to pick":"Decider map";
+ $("stepteam").textContent=winner===null?"Choose which team won the toss to begin.":done?"All map actions are complete.":kind==="decider"?"Remaining map — decider":team(actor)+(kind==="ban"?" bans next":" picks next");
+ $("hint").textContent=winner===null?"SELECT THE TOSS WINNER":done?"MAPS LOCKED":`${team(actor)} · ${kind.toUpperCase()} A MAP`;
+ $("maps").innerHTML="";
+ pool.forEach((m,i)=>{const el=document.createElement("div");el.className="map "+m.status+((winner===null||done||m.status!=="available")?" locked":"");
+ if(m.url){const img=document.createElement("img");img.src=m.url;img.alt=m.name+" map";img.onerror=()=>img.style.display="none";el.append(img)}
+ const name=document.createElement("strong");name.textContent=m.name;el.append(name);
+ if(m.status!=="available"){const tag=document.createElement("span");tag.className="tag";tag.textContent=m.status.toUpperCase();el.append(tag)}
+ if(winner!==null&&!done&&m.status==="available")el.onclick=()=>selectMap(i);$("maps").append(el)});
+}
+function log(s){const d=document.createElement("div");d.innerHTML=s;$("feed").prepend(d)}
+function setWinner(i){if(started)return;winner=i;started=true;$("status").textContent="MAP SELECTION IN PROGRESS";log(`<b>${team(i)}</b> won the opening toss.`);render()}
+function selectMap(i){if(pool[i].status!=="available"||winner===null)return;const kind=sequence()[step],actor=[0,2,4].includes(step)?winner:1-winner,m=pool[i];
+ if(kind==="ban"){m.status="banned";log(`<b>${team(actor)}</b> banned <b>${m.name}</b>.`)}
+ else if(kind==="pick"){m.status="picked";log(`<b>${team(actor)}</b> picked <b>${m.name}</b>.`);step++;render();sideChoice(1-actor,m.name);return}
+ else{m.status="decider";log(`<b>${m.name}</b> is a decider map.`)}
+ step++;render();if(step>=sequence().length)complete();
+}
+function sideChoice(i,map){$("modal").innerHTML=`<div class="stepno">SIDE SELECTION</div><h2>${team(i)} CHOOSES</h2><p class="muted">The other team picked ${map}. Choose your starting side.</p><div class="choices"><button onclick="side('ATTACK',${i},'${map}')">ATTACK</button><button class="def" onclick="side('DEFENCE',${i},'${map}')">DEFENCE</button></div>`;$("overlay").classList.add("show")}
+window.side=(choice,i,map)=>{log(`<b>${team(i)}</b> chose <b>${choice}</b> on ${map}; ${team(1-i)} gets ${choice==="ATTACK"?"DEFENCE":"ATTACK"}.`);$("overlay").classList.remove("show")};
+function complete(){const left=pool.filter(m=>m.status==="available"||m.status==="decider");left.forEach(m=>m.status="decider");$("status").textContent="MAPS LOCKED";render();if(left.length){deciderIndex=pool.indexOf(left[0]);deciderCaller()}}
+let caller=0,call=true;
+const face=h=>h?"HEADS":"TAILS";
+function ask(html){$("modal").innerHTML=`<div class="stepno">BO${mode} DECIDER SIDE TOSS · ${pool[deciderIndex].name.toUpperCase()}</div>`+html;$("overlay").classList.add("show")}
+function deciderCaller(){ask(`<h2>WHO CALLS THE TOSS?</h2><div class="choices"><button onclick="deciderCall(0)">${team(0)}</button><button class="def" onclick="deciderCall(1)">${team(1)}</button></div>`)}
+window.deciderCaller=deciderCaller;
+window.deciderCall=i=>{caller=i;ask(`<h2>${team(i)} CALLS…</h2><div class="choices"><button onclick="deciderFlip(true)">HEADS</button><button class="def" onclick="deciderFlip(false)">TAILS</button></div><div class="choices"><button onclick="deciderCaller()">BACK</button></div>`)};
+window.deciderFlip=h=>{call=h;const info=`<p class="muted">${team(caller)} called <b>${face(call)}</b>.</p>`;
+ if(tossMode==="lan"){ask(`<h2>FLIP A REAL COIN</h2>${info}<p class="muted">Which face landed?</p><div class="choices"><button onclick="showDeciderWinner(true)">HEADS</button><button class="def" onclick="showDeciderWinner(false)">TAILS</button></div><div class="choices"><button onclick="deciderCall(${caller})">BACK</button></div>`);return}
+ ask(`${info}<div class="coin" id="dc"><div class="face">HEADS</div><div class="face tail">TAILS</div></div><button id="dflip">FLIP DECIDER COIN</button>`);
+ $("dflip").onclick=()=>{$("dflip").disabled=true;const heads=Math.random()<.5,c=$("dc");c.style.setProperty("--end",heads?"3600deg":"3780deg");c.classList.add("spinning");setTimeout(()=>showDeciderWinner(heads),1250)};
+};
+function showDeciderWinner(heads){
+ const win=heads===call?caller:1-caller;
+ log(`Decider toss: <b>${team(caller)}</b> called ${face(call)}, coin showed ${face(heads)}. <b>${team(win)}</b> won.`);
+ ask(`<h2>${face(heads)}</h2><p><b>${team(win)}</b> won the toss. Choose a side.</p><div class="choices"><button onclick="deciderSide('ATTACK',${win})">ATTACK</button><button class="def" onclick="deciderSide('DEFENCE',${win})">DEFENCE</button></div>`);
+}
+window.showDeciderWinner=showDeciderWinner;
+window.deciderSide=(s,i)=>{log(`<b>${team(i)}</b> chose <b>${s}</b> on the decider; ${team(1-i)} gets ${s==="ATTACK"?"DEFENCE":"ATTACK"}.`);$("overlay").classList.remove("show")};
+function showOpeningResult(heads){
+ const c=$("coin");
+ c.innerHTML=`<div class="face">${heads?"HEADS":"TAILS"}</div><div class="face tail">${heads?"TAILS":"HEADS"}</div>`;
+ c.classList.remove("spinning");
+ log(`Opening ${tossMode==="online"?"digital":"physical"} coin result: <b>${heads?"HEADS":"TAILS"}</b>. Select the toss-winning team.`);
+}
+function physicalTossModal(onResult){
+ $("modal").innerHTML=`<div class="stepno">LAN · PHYSICAL COIN TOSS</div><h2>FLIP YOUR REAL COIN</h2><p class="muted">Flip a physical coin at the venue, then record the face that landed.</p><div class="choices"><button onclick="recordPhysical(true)">HEADS</button><button class="def" onclick="recordPhysical(false)">TAILS</button></div><p class="muted">This does not generate a random result.</p>`;
+ window._physicalResult=onResult;
+ $("overlay").classList.add("show");
+}
+window.recordPhysical=(heads)=>{ $("overlay").classList.remove("show"); if(window._physicalResult)window._physicalResult(heads);window._physicalResult=null; };
+$("toss").onclick=()=>{
+ if(tossMode==="lan"){physicalTossModal(showOpeningResult);return;}
+ const c=$("coin"),heads=Math.random()<.5,b=$("toss");b.disabled=true;c.classList.remove("spinning");void c.offsetWidth;c.style.setProperty("--end",heads?"3600deg":"3780deg");c.classList.add("spinning");
+ setTimeout(()=>{showOpeningResult(heads);b.disabled=false},1250);
+};
+$("onlineMode").onclick=()=>{tossMode="online";render()};$("lanMode").onclick=()=>{tossMode="lan";render()};$("w0").onclick=()=>setWinner(0);$("w1").onclick=()=>setWinner(1);
+function reset(change=true){if(change)mode=3;winner=null;step=0;started=false;deciderIndex=-1;pool=freshPool();$("feed").innerHTML="<div>Awaiting opening toss result.</div>";$("status").textContent="READY FOR MAP SELECTION";$("coin").innerHTML='<div class="face">HEADS</div><div class="face tail">TAILS</div>';$("toss").disabled=false;$("overlay").classList.remove("show");render()}
+$("bo3").onclick=()=>{mode=3;reset(false)};$("bo5").onclick=()=>{mode=5;reset(false)};$("reset").onclick=()=>reset(true);
+let draft=[],picked=null;
+function drawEditor(){
+ const list=(names)=>names.map(n=>`<button data-map="${n}" class="${n===picked?"sel":""}">${n}</button>`).join("");
+ $("modal").innerHTML=`<h2>EDIT MAP POOL</h2><p class="muted">Tap one map, then a map on the other side to trade them. The pool stays at 7. Saving resets the current match.</p><div class="cols"><div><h3>IN ROTATION (7)</h3>${list(draft)}</div><div><h3>OUT (6)</h3>${list(ALL_MAPS.filter(n=>!draft.includes(n)))}</div></div><div class="choices"><button id="cancel">CANCEL</button><button id="current">ACT 6 POOL</button><button class="def" id="save">SAVE</button></div>`;
+ $("modal").querySelectorAll("[data-map]").forEach(b=>b.onclick=()=>trade(b.dataset.map));
+ $("cancel").onclick=closeEditor;
+ $("current").onclick=()=>{draft=[...CURRENT_POOL];picked=null;drawEditor()};
+ $("save").onclick=()=>{activeMaps=[...draft];try{localStorage.setItem("vetoPool",JSON.stringify(activeMaps))}catch(e){}closeEditor();reset(false);log("Admin updated the map pool.")};
+}
+function trade(n){
+ if(picked&&draft.includes(picked)!==draft.includes(n)){
+  const out=draft.includes(n)?n:picked,inn=out===n?picked:n;
+  draft[draft.indexOf(out)]=inn;picked=null;
+ }else picked=picked===n?null:n;
+ drawEditor();
+}
+function closeEditor(){$("overlay").classList.remove("show");$("modal").classList.remove("wide")}
+$("admin").onclick=()=>{
+ if($("overlay").classList.contains("show"))return;
+ draft=[...activeMaps];picked=null;$("modal").classList.add("wide");drawEditor();$("overlay").classList.add("show");
+};
+// Fetch artwork for all 13 maps; the built-in links stay as backup if offline.
+fetch("https://valorant-api.com/v1/maps").then(r=>r.json()).then(j=>{
+ j.data.forEach(m=>{if(ALL_MAPS.includes(m.displayName)&&m.splash)images[m.displayName]=m.splash});
+ pool.forEach(m=>m.url=images[m.name]||"");render();window.onart?.();
+}).catch(()=>{});
+$("team1").oninput=render;$("team2").oninput=render;render();
+</script><link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&display=swap" rel="stylesheet"><style>
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center;padding:30px 0}.hero h1{font:700 clamp(46px,8vw,88px)/.9 Teko,Impact,sans-serif;text-align:left;letter-spacing:2px;margin:0 0 14px;color:#ece8e1;text-transform:uppercase}.auth{border-top:4px solid var(--red);clip-path:polygon(0 0,100% 0,100% 92%,92% 100%,0 100%)}.land h2{font:500 32px Teko,Impact,sans-serif;margin:28px 0 10px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.tile{height:150px;display:flex;align-items:end;padding:10px;border-bottom:3px solid var(--red);background:#1a2433 center/cover;font:700 26px Teko,Impact,sans-serif;text-shadow:0 2px 8px #000;transition:transform .2s}.tile:hover{transform:translateY(-6px)}.land a{color:var(--cyan);margin-right:14px}@media(max-width:700px){.hero{grid-template-columns:1fr}}
+#auth{display:flex;gap:10px;align-items:stretch;min-width:0}.pane{flex:1 1 0;min-width:0;overflow:hidden;transition:flex-grow .45s ease}.pane.open{flex-grow:6;background:var(--panel);border:1px solid #fff3;border-top:4px solid var(--red);border-radius:12px;padding:14px}#shell .tab{width:100%;margin:0;min-height:52px}#shell .closed .tab{height:100%;writing-mode:vertical-rl;padding:16px 8px}.body{animation:in .4s .15s both}@keyframes in{from{opacity:0;transform:translateX(20px)}}@media(prefers-reduced-motion:reduce){.pane,.body{transition:none;animation:none}}
+#shell{max-width:900px;margin:auto;padding:22px}#shell .panel{margin-bottom:14px}#shell input,#shell textarea,#shell select{width:100%;padding:11px;margin:5px 0;border-radius:8px;border:1px solid #fff4;background:#303946;color:#fff}#shell button{margin:4px 6px 4px 0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid #fff2;padding:8px 0}#back{margin:12px 22px 0}[hidden]{display:none!important}</style>
+<div id="shell"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// PASTE YOUR FIREBASE WEB APP CONFIG HERE
+const FIREBASE_CONFIG={apiKey:"AIzaSyC7cXVsG_T14742TF5abmqHfUwh7pd7Um4",authDomain:"valorant-tournament-system.firebaseapp.com",projectId:"valorant-tournament-system",appId:"1:953477339514:web:d9c7122c4ec1fa7a691ec3"};
+</script>
+<script>
+(()=>{
+const app=document.querySelector("main.app"),shell=$("shell");
+const back=document.createElement("button");back.id="back";back.textContent="BACK TO BRACKET";app.before(back);
+let user=null,data=null,t=null,key=null,ref=null,unsub=null;
+const fb=FIREBASE_CONFIG.apiKey&&window.firebase?(firebase.initializeApp(FIREBASE_CONFIG),{auth:firebase.auth(),db:firebase.firestore()}):null;
+async function cloudEnter(u){
+ try{const r=fb.db.collection("users").doc(u.uid),d=await r.get({source:"server"});
+  user=u.email.toLowerCase();ref=r;data=d.exists?JSON.parse(d.data().json):load("vt_data_"+user,{list:[]});
+  if(!d.exists)save();
+  unsub&&unsub();unsub=r.onSnapshot(x=>{if(x.exists&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);dash()}});
+  dash()}catch(e){alert("Could not load your tournaments. Check your connection and reload. "+e.message)}}
+async function cloudGo(reg,email,p,say){
+ try{const c=reg?await fb.auth.createUserWithEmailAndPassword(email,p):await fb.auth.signInWithEmailAndPassword(email,p);
+  if(!c.user.emailVerified){await c.user.sendEmailVerification();await fb.auth.signOut();say("Verification link sent. Open it (check spam), then sign in.")}}
+ catch(e){say(e.code==="auth/email-already-in-use"?"This email is already registered. Sign in instead.":/invalid|not-found|wrong/.test(e.code)?"Wrong email or password. New here? Click Register now.":e.message)}}
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=()=>{ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+function show(html){app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");shell.innerHTML=`<h1>${t?esc(t.name):"VETO HUB"}</h1>`+html}
+const on=(id,f)=>$(id).onclick=f;
+const each=(a,f)=>shell.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(b.dataset[a]));
+
+function signIn(){t=null;show(`<div class="land"><div class="hero"><div><h1>Want to start a tournament?</h1><p>Register your teams, run the coin toss and map veto, and let the bracket move the winners forward.</p></div><div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div>
+<h2>What you can run</h2><div class="panel"><p><b>Coin toss</b>: online flip or a real coin at LAN.</p><p><b>Map veto</b>: BO3 and BO5 with side selection and a decider toss.</p><p><b>Bracket</b>: single elimination that updates as you record results.</p></div>
+<h2>Maps in rotation</h2><div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent 50%,#05070dcc),url('${images[n]||""}')">${n}</div>`).join("")}</div>
+<h2>About me</h2><div class="panel"><p>I’m <b>Digdarsak Panda</b>, a BCA student at Siksha ‘O’ Anusandhan Deemed to be University. I built this to make running Valorant tournaments simpler.</p><a href="https://github.com/digdarsak" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/digdarsak-panda-668038372" target="_blank" rel="noopener">LinkedIn</a></div><p class="muted">Fan-made project, not affiliated with Riot Games.</p></div>`);
+ shell.querySelector("h1:not(.hero h1)").remove();
+ window.onart=()=>{const x=shell.querySelectorAll(".tile");x.forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent 50%,#05070dcc),url('${images[CURRENT_POOL[i]]||""}')`)};
+ authBox(null,"")}
+function authBox(reg,email){
+ [["pR",true,"REGISTER NOW"],["pS",false,"SIGN IN"]].forEach(([id,isReg,label])=>{const el=$(id),open=reg===isReg;
+  el.className="pane"+(open?" open":reg===null?"":" closed");
+  el.innerHTML=open?`<div class="body"><h2>${isReg?"REGISTER":"SIGN IN"}</h2><input id="u" type="email" placeholder="Your email" autocomplete="email"><input id="p" type="password" placeholder="${isReg?"Create a password (6+ characters)":"Password"}">${isReg?'<input id="p2" type="password" placeholder="Confirm password">':""}<p id="msg" role="alert" style="color:#ff8c96"></p><button id="go">${isReg?"CREATE ACCOUNT":"SIGN IN"}</button><p class="muted">Saved under your email in this browser only.</p></div>`:`<button class="tab">${label}</button>`;
+  if(!open)el.firstChild.onclick=()=>authBox(isReg,$("u")?$("u").value.trim():"")});
+ if(reg===null)return;
+ $("u").value=email;
+ const say=m=>$("msg").textContent=m;
+ $("u").oninput=()=>say("");
+ if(fb){$("go").insertAdjacentHTML("afterend",`<button id="goog">CONTINUE WITH GOOGLE</button>${reg?"":'<button id="forgot">FORGOT PASSWORD</button>'}`);
+  $("msg").nextElementSibling.parentNode.querySelector(".muted").textContent="Your tournaments sync to any device you sign in on.";
+  on("goog",()=>fb.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say(e.message)));
+  if(!reg)on("forgot",()=>fb.auth.sendPasswordResetEmail($("u").value.trim()).then(()=>say("If that email is registered, a reset link is on its way.")).catch(()=>say("Enter your email first.")))}
+ on("go",async()=>{const u=$("u").value.trim().toLowerCase(),p=$("p").value,users=load("vt_users",{}),has=Object.hasOwn(users,u);
+  if(!/^\S+@\S+\.\S+$/.test(u))return say("Enter a valid email address.");
+  if(!reg&&!has&&!fb)return say("This email does not exist. Click Register now.");
+  if(reg&&has&&!fb)return say("This email is already registered. Go back and sign in.");
+  if(reg&&p.length<6)return say("Use a password of at least 6 characters.");
+  if(reg&&p!==$("p2").value)return say("The passwords do not match.");
+  if(fb)return cloudGo(reg,u,p,say);
+  const h=await hash(u+":"+p);
+  if(reg){users[u]=h;localStorage.setItem("vt_users",JSON.stringify(users))}else if(users[u]!==h)return say("Wrong password.");
+  enter(u)});
+ $("auth").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")$("go").click()}}
+function enter(u){user=u;sessionStorage.setItem("vt_user",u);data=load("vt_data_"+u,{list:[]});dash()}
+
+function dash(){t=null;show(`<div class="panel"><button id="new">START NEW TOURNAMENT</button><button id="exp">DOWNLOAD BACKUP</button><button id="out">SIGN OUT</button><p class="muted">Restore a backup: <input id="imp" type="file" accept=".json"></p></div><div class="panel"><h2>YOUR TOURNAMENTS</h2>${data.list.map((x,i)=>`<div class="row"><b>${esc(x.name)}</b><span><button data-open="${i}">${champion(x)===null?"CONTINUE":"VIEW RESULTS"}</button><button data-del="${i}">DELETE</button></span></div>`).join("")||'<p class="muted">No tournaments yet. Start one above.</p>'}</div>`);
+ on("new",setup);on("out",()=>{if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");signIn()});
+ on("exp",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="veto-backup.json";a.click()});
+ $("imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.list))throw 0;if(confirm("Replace your tournaments with this backup?")){data=d;save();dash()}}catch(x){alert("That is not a valid backup file.")}};
+ each("open",i=>{t=data.list[i];activeMaps=[...t.maps];bracket()});
+ each("del",i=>{if(confirm("Delete this tournament permanently?")){data.list.splice(i,1);save();dash()}})}
+
+function setup(){show(`<div class="panel"><input id="tn" placeholder="Tournament name"><p class="muted">One team per line, 2 to 32 teams. Players are optional: <b>Team Name: player1, player2</b></p><textarea id="tl" rows="10"></textarea><button id="mk">CREATE TOURNAMENT</button><button id="x">CANCEL</button></div>`);
+ on("x",dash);on("mk",()=>{const teams=$("tl").value.split("\n").map(l=>{const [n,...p]=l.replace(/[<>&]/g,"").split(":");return{name:n.trim().slice(0,24),players:p.join(":").trim()}}).filter(x=>x.name);
+  if(teams.length<2||teams.length>32)return alert("Enter 2 to 32 teams.");
+  if(new Set(teams.map(x=>x.name.toLowerCase())).size<teams.length)return alert("Team names must be different.");
+  let size=2;while(size<teams.length)size*=2;
+  let n=0;const byes=size-teams.length,slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<byes?null:n++);
+  t={name:$("tn").value.trim()||"Tournament",teams,slots,maps:[...activeMaps],w:{},m:{}};data.list.unshift(t);save();bracket()})}
+
+// side 0/1 of match m in round r: a team index, null for a bye, undefined if not decided yet
+const sideOf=(x,r,m,s)=>r===0?x.slots[m*2+s]:winOf(x,r-1,m*2+s);
+function winOf(x,r,m){const a=sideOf(x,r,m,0),b=sideOf(x,r,m,1);if(a===null)return b;if(b===null)return a;return x.w[r+"-"+m]}
+const rounds=x=>Math.log2(x.slots.length);
+const champion=x=>winOf(x,rounds(x)-1,0)??null;
+
+function bracket(){const locked=Object.keys(t.w).length||Object.keys(t.m).length,nm=i=>i===null?"BYE":i===undefined?"TBD":esc(t.teams[i].name);
+ let h=`<div class="panel"><button id="home">DASHBOARD</button><button id="pool">EDIT MAP POOL</button><p class="muted">Maps: ${t.maps.join(", ")}</p></div>`;
+ if(champion(t)!==null)h+=`<div class="panel"><h2>CHAMPION: ${nm(champion(t))}</h2></div>`;
+ if(!locked)h+=`<div class="panel"><h2>WHO FACES WHOM</h2>${t.slots.map((v,i)=>(i%2?"":`<p>Match ${i/2+1}</p>`)+(v===null?'<p class="muted">BYE</p>':`<select data-slot="${i}">${t.teams.map((x,j)=>`<option value="${j}" ${j===v?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`)).join("")}<p class="muted">Picking a team swaps it with the one it replaces. Pairings lock once a match starts.</p></div>`;
+ for(let r=0;r<rounds(t);r++){h+=`<div class="panel"><h2>${r===rounds(t)-1?"FINAL":"ROUND "+(r+1)}</h2>`;
+  for(let m=0;m<t.slots.length>>(r+1);m++){const a=sideOf(t,r,m,0),b=sideOf(t,r,m,1),k=r+"-"+m,w=winOf(t,r,m);
+   h+=`<div class="row"><span>${nm(a)} vs ${nm(b)}${w!=null?` · <b>${nm(w)} advances</b>`:""}</span><span>${a!=null&&b!=null?`<button data-play="${k}">${t.m[k]?"CONTINUE VETO":"START VETO"}</button>${w==null?`<button data-won="${k}:${a}">${nm(a)} WON</button><button data-won="${k}:${b}">${nm(b)} WON</button>`:`<button data-undo="${k}">UNDO RESULT</button>`}`:""}</span></div>`}
+  h+="</div>"}
+ show(h);on("home",dash);on("pool",()=>$("admin").click());
+ shell.querySelectorAll("[data-slot]").forEach(el=>el.onchange=()=>{const i=+el.dataset.slot,v=+el.value,j=t.slots.indexOf(v);t.slots[j]=t.slots[i];t.slots[i]=v;save();bracket()});
+ each("play",play);
+ each("won",s=>{const [k,i]=s.split(":");if(confirm(`Confirm ${t.teams[i].name} won this match?`)){t.w[k]=+i;save();bracket()}});
+ each("undo",k=>{if(!confirm("Undo this result? Later matches that depend on it are cleared."))return;let [r,m]=k.split("-").map(Number);delete t.w[k];while(++r<rounds(t)){m>>=1;delete t.w[r+"-"+m];delete t.m[r+"-"+m]}save();bracket()})}
+
+function play(k){const [r,m]=k.split("-").map(Number),s=t.m[k];
+ shell.hidden=true;app.hidden=back.hidden=false;
+ [0,1].forEach(i=>{const el=$("team"+(i+1));el.value=t.teams[sideOf(t,r,m,i)].name;el.readOnly=true;el.title=t.teams[sideOf(t,r,m,i)].players});
+ mode=3;reset(false);
+ if(s){({mode,winner,step,started,deciderIndex,tossMode,caller,call}=s);pool=s.pool;$("feed").innerHTML=s.feed;$("status").textContent=s.status;render();
+  if(s.modal){$("modal").innerHTML=s.modal;$("overlay").classList.add("show");if($("dflip"))deciderFlip(call)}}
+ key=k}
+function keep(){if(!t)return;
+ if(t.maps.join()!==activeMaps.join()){t.maps=[...activeMaps];save();if(!key)return bracket()}
+ if(!key||(!started&&!t.m[key]))return;
+ const html=$("modal").innerHTML,pending=$("overlay").classList.contains("show")&&/side\(|decider|dflip/i.test(html);
+ const now={mode,winner,step,started,deciderIndex,tossMode,caller,call,pool,feed:$("feed").innerHTML,status:$("status").textContent,modal:pending?html:""};
+ if(JSON.stringify(now)!==JSON.stringify(t.m[key])){t.m[key]=JSON.parse(JSON.stringify(now));save()}}
+new MutationObserver(keep).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
+on("back",()=>{keep();bracket()});
+if(fb){signIn();fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(u)})}
+else{const u=sessionStorage.getItem("vt_user");u?enter(u):signIn()}
+})();
+</script>
+</body></html>
