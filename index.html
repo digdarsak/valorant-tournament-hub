@@ -393,7 +393,7 @@ function bgmi(){signIn(true);game="b";mark("bgmi");window.onart=null;document.bo
  q(".stats").innerHTML="<div><b>3</b>Esports maps</div><div><b>16</b>Teams per lobby</div><div><b>10 PTS</b>For a chicken dinner</div>";
  q("#info .cards").innerHTML=[["Register squads","Add 2 to 16 teams."],["Play matches","Pick Erangel, Miramar or Rondo."],["Enter results","Record each team's placement and finishes."],["Crown a champion","The points table ranks teams for you."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("");
  q("#rotation h2").textContent="Esports map rotation";
- q(".tiles").innerHTML=BMAPS.map((m,i)=>`<div class="tile" style="background-image:linear-gradient(135deg,${["#3f6b3f","#9a6b32","#7a3550"][i]},#0b111b)">${m}</div>`).join("");
+ q(".tiles").innerHTML=BMAPS.map((m,i)=>`<div class="tile bgmi-map-tile" style="background-image:linear-gradient(0deg,#050912e8 0%,#05091222 48%,transparent 75%),url('map-art/${m.toLowerCase()}.webp'),linear-gradient(135deg,${["#3f6b3f","#9a6b32","#7a3550"][i]},#0b111b)">${m}</div>`).join("");
  on("vt",()=>{blist();toTop()});on("va",()=>{vauction("b");toTop()})}
 function bshow(title,html){show('<div class="topbar"><button id="games">← BGMI HOME</button><button id="prof">👤 PROFILE</button></div>'+html);
  shell.querySelector("h1").textContent=title;shell.prepend(shell.querySelector(".topbar"));document.body.classList.add("bgmibg");on("games",goHub);on("prof",profile)}
