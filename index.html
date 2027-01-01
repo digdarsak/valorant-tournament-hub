@@ -346,29 +346,30 @@ function setup(){
  const err=m=>$("err").textContent=m;
  const enterKey=()=>all(".wz input").forEach(x=>x.onkeydown=e=>{if(e.key==="Enter")$("nx").click()});
  function nameStep(){
-  frame("STEP 1 OF 4",10,"Name your tournament",`<input id="tn" class="big" maxlength="40" placeholder="e.g. SOA ITER VERSE">`,"NEXT");
+  frame("STEP 1 OF 4",10,"Name your tournament",`<input id="tn" class="big" maxlength="40" placeholder="e.g. SOA ITER VERSE"><p class="muted">Tournament level</p><select id="lvl" class="big">${Object.entries(LEVELS).map(([k,v])=>`<option value="${k}" ${k===(d.level||"open")?"selected":""}>${v}</option>`).join("")}</select>`,"NEXT");
   $("tn").value=d.name;$("tn").focus();enterKey();
   on("bk",()=>{if(confirm("Discard this tournament setup?"))dash()});
-  on("nx",()=>{d.name=clean($("tn").value);d.name?countStep():err("Give your tournament a name.")})}
+  on("nx",()=>{d.name=clean($("tn").value);d.level=$("lvl").value;LV=d.level;d.name?countStep():err("Give your tournament a name.")})}
  function countStep(){
   frame("STEP 2 OF 4",22,"How many teams?",`<div class="picks">${[2,4,8,16,32].map(n=>`<button data-n="${n}">${n}</button>`).join("")}</div><input id="cnt" class="big" type="number" min="2" max="32"><p class="muted">How will teams be added?</p><label class="sw"><input type="radio" name="how" id="manual" ${d.link?"":"checked"}><span><b>I will enter them myself</b></span></label><label class="sw"><input type="radio" name="how" id="link" ${d.link?"checked":""}><span><b>Owners or coaches join by link</b><br>You approve each team.</span></label><label class="sw"><input id="must" type="checkbox" ${d.must?"checked":""}><span><b>Make player details compulsory</b><br>Every team needs 5 players with name and in-game name.</span></label>`,"NEXT");
-  $("cnt").value=d.count;enterKey();
+  $("cnt").value=d.count;enterKey();if(extra().length){$("must").checked=true;$("must").disabled=true}
   each("n",n=>$("cnt").value=n);
-  const read=()=>{d.count=+$("cnt").value;d.must=$("must").checked;d.link=$("link").checked};
+  const read=()=>{d.count=+$("cnt").value;d.must=$("must").checked||extra().length>0;d.link=$("link").checked};
   on("bk",()=>{read();nameStep()});
   on("nx",()=>{read();if(!Number.isInteger(d.count)||d.count<2||d.count>32)return err("Choose 2 to 32 teams.");d.link?openLink(d):teamStep(0)})}
  function teamStep(i){
   const tm=d.teams[i]||(d.teams[i]={name:"",roster:[]});
-  const line=(p,j)=>`<div class="pl"><b>${j+1}</b><input class="rn" maxlength="30" placeholder="Player name" value="${esc(p.n||"")}"><input class="ig" maxlength="24" placeholder="In-game name" value="${esc(p.g||"")}"></div>`;
-  frame(`STEP 3 OF 4 · TEAM ${i+1} OF ${d.count}`,25+65*i/d.count,`Team ${i+1}`,`<input id="team" class="big" maxlength="24" placeholder="Team name" value="${esc(tm.name)}"><p class="muted">Players ${d.must?"(5 required, up to 2 substitutes)":"(optional)"}</p><div id="rows">${Array.from({length:Math.max(5,tm.roster.length)},(_,j)=>line(tm.roster[j]||{},j)).join("")}</div><button id="sub">+ ADD SUBSTITUTE</button>`,i===d.count-1?"REVIEW":"NEXT TEAM");
+  const line=(p,j)=>`<div class="pl"><b>${j+1}</b><input class="rn" maxlength="30" placeholder="Player name" value="${esc(p.n||"")}"><input class="ig" maxlength="24" placeholder="In-game name, e.g. ikarix#9320" value="${esc(p.g||"")}">${xIn(p)}</div>`;
+  frame(`STEP 3 OF 4 · TEAM ${i+1} OF ${d.count}`,25+65*i/d.count,`Team ${i+1}`,`<input id="team" class="big" maxlength="24" placeholder="Team name" value="${esc(tm.name)}"><p class="muted">Players ${d.must?"(5 required, up to 2 substitutes)":"(optional)"}</p><div id="rows">${Array.from({length:Math.max(5,tm.roster.length)},(_,j)=>line(tm.roster[j]||{},j)).join("")}</div><button id="sub">+ ADD SUBSTITUTE</button>${coachRow(tm.coach)}`,i===d.count-1?"REVIEW":"NEXT TEAM");
   $("team").focus();enterKey();
-  const read=()=>{tm.name=clean($("team").value);tm.roster=all(".pl").map(r=>({n:clean(r.querySelector(".rn").value),g:clean(r.querySelector(".ig").value)}))};
-  on("sub",()=>{const n=all(".pl").length;if(n>=7)return err("A team can have up to 7 players.");$("rows").insertAdjacentHTML("beforeend",line({},n));enterKey()});
+  const read=()=>{tm.name=clean($("team").value);tm.coach={n:clean($("cn").value),g:clean($("cg").value)};tm.roster=all("#rows .pl").map(r=>({n:clean(r.querySelector(".rn").value),g:clean(r.querySelector(".ig").value),...xRead(r,clean)}))};
+  on("sub",()=>{const n=all("#rows .pl").length;if(n>=7)return err("A team can have up to 7 players.");$("rows").insertAdjacentHTML("beforeend",line({},n));enterKey()});
   on("bk",()=>{read();i?teamStep(i-1):countStep()});
   on("nx",()=>{read();
    if(!tm.name)return err("Enter the team name.");
+   if(badIgn(tm.roster)||badIgn([tm.coach]))return err(IGN_MSG);
    if(d.teams.slice(0,d.count).some((x,j)=>j!==i&&x.name.toLowerCase()===tm.name.toLowerCase()))return err("Another team already has that name.");
-   if(d.must){if(tm.roster.slice(0,5).some(p=>!p.n||!p.g))return err("Fill in name and in-game name for the first 5 players.");
+   if(d.must){if(incomplete(tm.roster,true))return err("Fill in every player field for the first 5 players.");
     if(tm.roster.some(p=>!p.n!==!p.g))return err("Complete or clear each substitute.")}
    i===d.count-1?review():teamStep(i+1)})}
  function review(){
@@ -378,31 +379,46 @@ function setup(){
   on("bk",()=>teamStep(d.count-1));
   on("nx",()=>{
    if(new Set(list.map(x=>x.name.toLowerCase())).size<list.length)return err("Team names must be different.");
-   const teams=list.map(x=>{const roster=x.roster.filter(p=>p.n||p.g);return{name:x.name,roster,players:roster.map(p=>p.g?`${p.n} (${p.g})`:p.n).join(", ")}});
+   if(d.must&&list.some(x=>incomplete(x.roster,true)))return err("Some teams are missing player details. Tap them to edit.");
+   const teams=list.map(x=>{const roster=x.roster.filter(p=>p.n||p.g);const coach=x.coach||{};return{name:x.name,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
    let size=2;while(size<teams.length)size*=2;
    let n=0;const byes=size-teams.length,slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<byes?null:n++);
-   t={name:d.name,teams,slots,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must};data.list.unshift(t);save();bracket()})}
+   t={name:d.name,teams,slots,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();bracket()})}
  nameStep()}
 
 // team invite links
+const LEVELS={open:"Open / Community",intra:"Intra-college (within one college)",inter:"Inter-college (multiple colleges)",district:"District",state:"State",national:"National"};
+const EXTRA={intra:[["r","Reg. no / College ID"]],inter:[["c","College name"],["br","Branch"]]};
+let LV="open";
+const extra=()=>EXTRA[LV]||[];
+const xIn=p=>extra().map(([k,l],i)=>`<input class="x x${i+1}" data-k="${k}" maxlength="60" placeholder="${l}" value="${esc(p[k]||"")}">`).join("");
+const xRead=(row,f)=>Object.fromEntries([...row.querySelectorAll(".x")].map(e=>[e.dataset.k,f(e.value)]));
+const incomplete=(list,must)=>{const keys=["n","g",...extra().map(e=>e[0])],need=must||extra().length;
+ return!!need&&list.some((p,i)=>(i<5||keys.some(k=>p&&p[k]))&&keys.some(k=>!p||!p[k]))||!!need&&list.length<5};
+const ptxt=p=>[p.g?`${p.n} (${p.g})`:p.n,p.r,p.c,p.br].filter(Boolean).join(" - ");
+const badIgn=list=>list.some(p=>p&&p.g&&!/^[^#]{3,16}#[\p{L}\p{N}]{3,5}$/u.test(p.g));
+const IGN_MSG="Write each in-game name like ikarix#9320 (name, #, then a 3 to 5 character tag).";
+const coachRow=(c={})=>`<p class="muted">Coach (optional)</p><div class="pl"><b>C</b><input id="cn" maxlength="30" placeholder="Coach name" value="${esc(c.n||"")}"><input id="cg" maxlength="24" placeholder="Coach in-game name, e.g. ikarix#9320" value="${esc(c.g||"")}"></div>`;
+const coachText=(list,c)=>[list,c.n||c.g?"Coach: "+(c.g?`${c.n} (${c.g})`.trim():c.n):""].filter(Boolean).join(" · ");
 let esub=null;
 const tidy=(v,n=30)=>String(v||"").replace(/[<>&]/g,"").trim().slice(0,n);
-const plRows=()=>[0,1,2,3,4,5,6].map(j=>`<div class="pl"><b>${j+1}</b><input class="rn" maxlength="30" placeholder="Player name${j>4?" (substitute)":""}"><input class="ig" maxlength="24" placeholder="In-game name"></div>`).join("");
-const teamForm=()=>`<input id="team" class="big" maxlength="24" placeholder="Team name">${plRows()}`;
+const plRows=()=>[0,1,2,3,4,5,6].map(j=>`<div class="pl"><b>${j+1}</b><input class="rn" maxlength="30" placeholder="Player name${j>4?" (substitute)":""}"><input class="ig" maxlength="24" placeholder="In-game name, e.g. ikarix#9320">${xIn({})}</div>`).join("");
+const teamForm=()=>`<input id="team" class="big" maxlength="24" placeholder="Team name">${plRows()}${coachRow()}`;
 function readTeam(must){
- const name=tidy($("team").value,24),all=[...shell.querySelectorAll(".pl")].map(r=>({n:tidy(r.querySelector(".rn").value),g:tidy(r.querySelector(".ig").value,24)}));
+ const name=tidy($("team").value,24),all=[...shell.querySelectorAll(".pl")].filter(r=>r.querySelector(".rn")).map(r=>({n:tidy(r.querySelector(".rn").value),g:tidy(r.querySelector(".ig").value,24),...xRead(r,v=>tidy(v,60))}));
  if(!name)return"Enter the team name.";
- if(must&&(all.slice(0,5).some(p=>!p.n||!p.g)||all.some(p=>!p.n!==!p.g)))return"Enter both name and in-game name for the first 5 players and any substitute.";
- return{name,roster:all.filter(p=>p.n||p.g)}}
-const asTeam=x=>{const roster=(Array.isArray(x.roster)?x.roster:[]).slice(0,7).map(p=>({n:tidy(p&&p.n),g:tidy(p&&p.g,24)}));return{name:tidy(x.name,24),roster,players:roster.map(p=>p.g?`${p.n} (${p.g})`:p.n).join(", ")}};
+ if(incomplete(all,must))return"Fill in every player field for the first 5 players and any substitute.";
+ if(badIgn(all)||badIgn([{g:tidy($("cg").value,24)}]))return IGN_MSG;
+ return{name,roster:all.filter(p=>p.n||p.g),coach:{n:tidy($("cn").value),g:tidy($("cg").value,24)}}}
+const asTeam=x=>{const roster=(Array.isArray(x.roster)?x.roster:[]).slice(0,7).map(p=>({n:tidy(p&&p.n),g:tidy(p&&p.g,24),...Object.fromEntries(extra().map(([k])=>[k,tidy(p&&p[k],60)]))}));const coach={n:tidy(x.coach&&x.coach.n),g:tidy(x.coach&&x.coach.g,24)};return{name:tidy(x.name,24),roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}};
 const inv=id=>fb.db.collection("invites").doc(id);
 async function openLink(d){
  if(!fb)return alert("Invite links work only on the live website.");
  try{const r=fb.db.collection("invites").doc();
-  await r.set({owner:fb.auth.currentUser.uid,name:d.name,must:d.must,open:true});
-  t={name:d.name,teams:[],count:d.count,slots:null,invite:r.id,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must};data.list.unshift(t);save();lobby()}
+  await r.set({owner:fb.auth.currentUser.uid,name:d.name,must:d.must,level:d.level,open:true});
+  t={name:d.name,teams:[],count:d.count,slots:null,invite:r.id,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();lobby()}
  catch(e){alert("Could not create the link. Publish the new Firestore rules first. "+e.message)}}
-function lobby(){
+function lobby(){LV=t.level||"open";
  const link=location.origin+location.pathname+"?join="+t.invite,full=t.teams.length>=t.count;
  show(`<div class="panel"><button id="home">DASHBOARD</button><h2>Team invite link</h2><input id="lnk" readonly value="${esc(link)}"><button id="copy">COPY TEAM INVITE LINK</button><p class="muted">Send it to team owners or coaches. Player details are ${t.mustPlayers?"compulsory":"optional"}.</p></div>
  <div class="panel"><h2>Waiting for approval</h2><div id="pend"><p class="muted">Loading…</p></div></div>
@@ -426,37 +442,67 @@ function lobby(){
 async function joinPage(id){
  if(!fb)return show('<div class="panel"><p>Could not connect. Check your internet and reload.</p></div>');
  let info;try{info=(await inv(id).get()).data()}catch(e){}
+ LV=(info&&info.level)||"open";
  if(!info||!info.open)return show('<div class="panel"><h2>Registration closed</h2><p>This link is not accepting teams. Ask the organiser.</p></div>');
  show(`<div class="panel wz"><p class="step">JOIN TOURNAMENT</p><h2>${esc(info.name)}</h2><p class="muted">Player details are ${info.must?"compulsory (5 players)":"optional"}. The organiser will see what you enter.</p>${teamForm()}<p class="err" id="err" role="alert"></p><button id="send">SUBMIT TEAM</button></div>`);
  on("send",async()=>{const x=readTeam(info.must);if(typeof x==="string")return $("err").textContent=x;
   $("send").disabled=true;
-  try{await inv(id).collection("entries").add({name:x.name,roster:x.roster,at:Date.now()});show(`<div class="panel"><h2>Team submitted</h2><p><b>${esc(x.name)}</b> is waiting for the organiser’s approval. You can close this page.</p></div>`)}
+  try{await inv(id).collection("entries").add({name:x.name,roster:x.roster,coach:x.coach,at:Date.now()});show(`<div class="panel"><h2>Team submitted</h2><p><b>${esc(x.name)}</b> is waiting for the organiser’s approval. You can close this page.</p></div>`)}
   catch(e){$("send").disabled=false;$("err").textContent="Could not submit. Registration may have closed."}})}
 
-// side 0/1 of match m in round r: a team index, null for a bye, undefined if not decided yet
-const sideOf=(x,r,m,s)=>r===0?x.slots[m*2+s]:winOf(x,r-1,m*2+s);
-function winOf(x,r,m){const a=sideOf(x,r,m,0),b=sideOf(x,r,m,1);if(a===null)return b;if(b===null)return a;return x.w[r+"-"+m]}
-const rounds=x=>Math.log2(x.slots.length);
-const champion=x=>!x.slots?null:winOf(x,rounds(x)-1,0)??null;
+// bracket engine: every match has two sources (a slot, or the winner/loser of another match)
+function graph(x){
+ const N=x.slots.length,k=Math.log2(N),M={},win=[],low=[];
+ const add=(list,id,a,b)=>{M[id]={id,a,b};list.push(id)};
+ for(let r=0;r<k;r++){win[r]=[];for(let m=0;m<N>>(r+1);m++)add(win[r],r+"-"+m,r?{w:(r-1)+"-"+m*2}:{s:m*2},r?{w:(r-1)+"-"+(m*2+1)}:{s:m*2+1})}
+ let last=(k-1)+"-0",gf=null;
+ if(x.fmt==="double"&&k>1){
+  for(let r=0;r<2*(k-1);r++){low[r]=[];const j=(r+1)>>1,n=N>>((r>>1)+2);
+   for(let m=0;m<n;m++){const id="L"+r+"-"+m,prev="L"+(r-1)+"-";
+    if(!r)add(low[r],id,{l:"0-"+m*2},{l:"0-"+(m*2+1)});
+    else if(r%2)add(low[r],id,{w:prev+m},{l:j+"-"+(n-1-m)});
+    else add(low[r],id,{w:prev+m*2},{w:prev+(m*2+1)})}}
+  gf=[];add(gf,"G-0",{w:last},{w:"L"+(2*k-3)+"-0"});last="G-0"}
+ return{M,win,low,gf,last}}
+const val=(x,G,s)=>"s"in s?x.slots[s.s]:"w"in s?winOf(x,G,s.w):loseOf(x,G,s.l);
+function winOf(x,G,id){const a=val(x,G,G.M[id].a),b=val(x,G,G.M[id].b);if(a===null)return b;if(b===null)return a;if(a===undefined||b===undefined)return;const w=x.w[id];return w===a||w===b?w:undefined}
+function loseOf(x,G,id){const a=val(x,G,G.M[id].a),b=val(x,G,G.M[id].b);if(a===null||b===null)return null;const w=winOf(x,G,id);return w===undefined?undefined:w===a?b:a}
+const champion=x=>{if(!x.slots)return null;const G=graph(x);return winOf(x,G,G.last)??null};
+function seeded(x){let o=[1,2];while(o.length<x.teams.length){const n=o.length*2+1;o=o.flatMap(v=>[v,n-v])}x.slots=o.map(v=>v<=x.teams.length?x.seeds[v-1]:null)}
 
-function bracket(){if(!t.slots)return lobby();const done=champion(t)!==null;const locked=Object.keys(t.w).length||Object.keys(t.m).length,nm=i=>i===null?"BYE":i===undefined?"TBD":esc(t.teams[i].name);
- let h=`<div class="panel"><button id="home">DASHBOARD</button>${done?"":'<button id="pool">EDIT MAP POOL</button>'}<p class="muted">Maps: ${t.maps.join(", ")}</p></div>`;
- if(champion(t)!==null)h+=`<div class="panel"><h2>CHAMPION: ${nm(champion(t))}</h2></div>`;
- if(!locked)h+=`<div class="panel"><h2>WHO FACES WHOM</h2>${t.slots.map((v,i)=>(i%2?"":`<p>Match ${i/2+1}</p>`)+(v===null?'<p class="muted">BYE</p>':`<select data-slot="${i}">${t.teams.map((x,j)=>`<option value="${j}" ${j===v?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`)).join("")}<p class="muted">Picking a team swaps it with the one it replaces. Pairings lock once a match starts.</p></div>`;
- h+='<div class="bk">';
- for(let r=0;r<rounds(t);r++){h+=`<div class="panel"><h2>${r===rounds(t)-1?"FINAL":"ROUND "+(r+1)}</h2>`;
-  for(let m=0;m<t.slots.length>>(r+1);m++){const a=sideOf(t,r,m,0),b=sideOf(t,r,m,1),k=r+"-"+m,w=winOf(t,r,m);
-   h+=`<div class="row"><span>${nm(a)} vs ${nm(b)}${w!=null?` · <b>${nm(w)} advances</b>`:""}</span><span>${!done&&a!=null&&b!=null?`<button data-play="${k}">${t.m[k]?"CONTINUE VETO":"START VETO"}</button>${w==null?`<button data-won="${k}:${a}">${nm(a)} WON</button><button data-won="${k}:${b}">${nm(b)} WON</button>`:`<button data-undo="${k}">UNDO RESULT</button>`}`:""}</span></div>${t.m[k]?`<details><summary>Veto log: ${nm(a)} vs ${nm(b)}</summary><div class="feed">${t.m[k].feed}</div></details>`:""}`}
-  h+="</div>"}
- h+="</div>";show(h);on("home",dash);if(!done)on("pool",()=>$("admin").click());
- shell.querySelectorAll("[data-slot]").forEach(el=>el.onchange=()=>{const i=+el.dataset.slot,v=+el.value,j=t.slots.indexOf(v);t.slots[j]=t.slots[i];t.slots[i]=v;save();bracket()});
+function bracket(){if(!t.slots)return lobby();
+ const G=graph(t),done=champion(t)!==null,locked=Object.keys(t.w).length||Object.keys(t.m).length,dbl=t.fmt==="double";
+ if(!t.seeds||t.seeds.length!==t.teams.length)t.seeds=t.teams.map((_,i)=>i);
+ const nm=i=>i===null?"BYE":i===undefined?"TBD":esc(t.teams[i].name);
+ const card=id=>{const m=G.M[id],a=val(t,G,m.a),b=val(t,G,m.b),w=winOf(t,G,id),real=a!=null&&b!=null;
+  const side=i=>{const cls="side"+(w!=null&&w===i?" won":w!=null?" out":""),txt=`<i>${i==null?"":t.seeds.indexOf(i)+1}</i><span>${nm(i)}</span>`;
+   return real&&w===undefined&&!done?`<button class="${cls}" data-won="${id}:${i}">${txt}</button>`:`<div class="${cls}">${txt}</div>`};
+  return `<div class="mc">${side(a)}${side(b)}${real&&!done?`<div class="acts"><button data-play="${id}">${t.m[id]?"CONTINUE VETO":"VETO"}</button>${w!==undefined?`<button data-undo="${id}">UNDO</button>`:"<small>Tap a team to mark the winner</small>"}</div>`:""}${t.m[id]?`<details><summary>Veto log</summary><div class="feed">${t.m[id].feed}</div></details>`:""}</div>`};
+ const tree=(title,cols,names)=>`<h2 class="bt">${title}</h2><div class="tree">${cols.map((c,r)=>`<div class="col"><h3>${names(r,cols.length)}</h3><div class="ms">${c.map(card).join("")}</div></div>`).join("")}</div>`;
+ const champ=champion(t);
+ let h=`<div class="tools"><button id="home">DASHBOARD</button>${done?"":'<button id="pool">EDIT MAP POOL</button>'}<span class="muted">Maps: ${t.maps.join(", ")}</span></div>`;
+ if(champ!==null)h+=`<div class="champ">CHAMPION<b>${nm(champ)}</b></div>`;
+ if(!locked)h+=`<details class="panel" open><summary>SET UP THE BRACKET</summary><div class="tools"><button data-fmt="single" class="${dbl?"":"on"}">NORMAL (SINGLE ELIMINATION)</button><button data-fmt="double" class="${dbl?"on":""}" ${t.slots.length<4?"disabled":""}>VCT STYLE (UPPER + LOWER)</button></div>
+ <h3>Seeding</h3><div class="seeds">${t.seeds.map((i,s)=>`<div><i>${s+1}</i><span>${nm(i)}</span><button data-up="${s}" aria-label="Move up" ${s?"":"disabled"}>▲</button></div>`).join("")}</div><button id="rand">SHUFFLE SEEDS</button>
+ <h3>Or pick first-round matches yourself</h3><div class="seeds">${t.slots.map((v,i)=>v===null?"":`<label>Match ${(i>>1)+1}<select data-slot="${i}">${t.teams.map((x,j)=>`<option value="${j}" ${j===v?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`).join("")}</div><p class="muted">Locks once a match starts.</p></details>`;
+ const final=(p)=>(r,n)=>r===n-1?p+"FINAL":r===n-2?p+"SEMIFINALS":p+"ROUND "+(r+1);
+ h+=dbl?tree("UPPER BRACKET",G.win,final("UPPER "))+tree("LOWER BRACKET",G.low,(r,n)=>r===n-1?"LOWER FINAL":"LOWER ROUND "+(r+1))+tree("GRAND FINAL",[G.gf],()=>""):tree("BRACKET",G.win,final(""));
+ show(h);
+ on("home",dash);if(!done)on("pool",()=>$("admin").click());
+ const redo=()=>{save();bracket()};
+ each("fmt",f=>{t.fmt=f;redo()});
+ each("up",s=>{s=+s;[t.seeds[s-1],t.seeds[s]]=[t.seeds[s],t.seeds[s-1]];seeded(t);redo()});
+ if(!locked)on("rand",()=>{for(let i=t.seeds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[t.seeds[i],t.seeds[j]]=[t.seeds[j],t.seeds[i]]}seeded(t);redo()});
+ shell.querySelectorAll("[data-slot]").forEach(el=>el.onchange=()=>{const i=+el.dataset.slot,v=+el.value,j=t.slots.indexOf(v);t.slots[j]=t.slots[i];t.slots[i]=v;redo()});
  each("play",play);
- each("won",s=>{const [k,i]=s.split(":");if(confirm(`Confirm ${t.teams[i].name} won this match?`+(+k.split("-")[0]===rounds(t)-1?" This is the final: the tournament will be locked and cannot be edited.":""))){t.w[k]=+i;save();bracket()}});
- each("undo",k=>{if(!confirm("Undo this result? Later matches that depend on it are cleared."))return;let [r,m]=k.split("-").map(Number);delete t.w[k];while(++r<rounds(t)){m>>=1;delete t.w[r+"-"+m];delete t.m[r+"-"+m]}save();bracket()})}
+ each("won",s=>{const [id,i]=s.split(":");if(confirm(`Confirm ${t.teams[i].name} won this match?`+(id===G.last?" This locks the tournament.":""))){t.w[id]=+i;redo()}});
+ each("undo",id=>{if(!confirm("Undo this result? Later matches that depend on it are cleared."))return;
+  const gone=[id];for(const g of gone)for(const m of Object.values(G.M))if([m.a,m.b].some(s=>s.w===g||s.l===g)&&!gone.includes(m.id))gone.push(m.id);
+  gone.forEach(g=>{delete t.w[g];if(g!==id)delete t.m[g]});redo()})}
 
-function play(k){const [r,m]=k.split("-").map(Number),s=t.m[k];
+function play(k){const G=graph(t),s=t.m[k],ids=[val(t,G,G.M[k].a),val(t,G,G.M[k].b)];
  shell.hidden=true;app.hidden=back.hidden=false;
- [0,1].forEach(i=>{const el=$("team"+(i+1));el.value=t.teams[sideOf(t,r,m,i)].name;el.readOnly=true;el.title=t.teams[sideOf(t,r,m,i)].players});
+ [0,1].forEach(i=>{const el=$("team"+(i+1));el.value=t.teams[ids[i]].name;el.readOnly=true;el.title=t.teams[ids[i]].players||""});
  mode=3;reset(false);
  if(s){({mode,winner,step,started,deciderIndex,tossMode,caller,call}=s);pool=s.pool;$("feed").innerHTML=s.feed;$("status").textContent=s.status;render();
   if(s.modal){$("modal").innerHTML=s.modal;$("overlay").classList.add("show");if($("dflip"))deciderFlip(call)}}
@@ -510,6 +556,26 @@ else{const u=sessionStorage.getItem("vt_user");u?enter(u):signIn()}
 .err{color:#ff8c96;min-height:22px}.nv{display:flex;justify-content:space-between;gap:10px}#shell #quit{background:transparent;color:#aab4c0;box-shadow:none}
 @media(max-width:600px){#shell .wz{padding:18px}.pl{grid-template-columns:24px 1fr}.pl input:last-child{grid-column:2}.picks{gap:4px}}
 @media(prefers-reduced-motion:reduce){#shell .wz{animation:none}}
+</style>
+<style>
+#shell,.app{max-width:none!important;width:100%;box-sizing:border-box}#shell{padding:0 clamp(12px,3vw,48px) 40px!important}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}#shell .tools button{margin:0}#shell .tools .on{outline:3px solid #1fd6c8;outline-offset:-3px}#shell .tools button:not(.on)[data-fmt]{background:#243042;color:#fff}
+summary{cursor:pointer}.panel>summary{font:700 28px Teko,Impact,sans-serif;letter-spacing:2px;margin-bottom:12px}
+.seeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-bottom:10px}.seeds>div{display:flex;align-items:center;gap:10px;background:#ffffff0d;padding:4px 10px}.seeds span{flex:1;overflow-wrap:anywhere}#shell .seeds button{margin:0;padding:8px 10px}
+.champ{text-align:center;padding:24px;margin-bottom:18px;letter-spacing:6px;color:#f4c75b;border:2px solid #f4c75b;background:#f4c75b1a}.champ b{display:block;font:700 clamp(40px,7vw,80px)/1 Teko,Impact,sans-serif;color:#fff}
+#shell .bt{font-size:36px;margin:26px 0 10px;border-left:6px solid #ff4655;padding-left:12px}
+.tree{display:flex;gap:36px;overflow-x:auto;padding-bottom:10px}.col{flex:1 0 240px;display:flex;flex-direction:column;max-width:420px}.col h3{margin:0 0 8px;text-align:center;font-size:20px;letter-spacing:2px;color:#1fd6c8;background:#0e141e;padding:6px}.ms{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:16px}
+.mc{position:relative;background:#121a27;border:1px solid #ffffff26}.col:not(:last-child) .mc::after{content:"";position:absolute;left:100%;top:40px;width:36px;height:2px;background:#ff465599}
+#shell .mc .side{display:flex;gap:10px;align-items:center;width:100%;margin:0;padding:0 12px 0 0;min-height:40px;background:transparent;color:#fff;box-shadow:none;clip-path:none;text-align:left;border:0;border-bottom:1px solid #ffffff1c;font-size:15px}
+.side i{align-self:stretch;width:34px;display:grid;place-items:center;background:#ffffff14;font-style:normal;flex:none}.side span{overflow-wrap:anywhere}#shell .mc button.side:hover{background:#1fd6c833;transform:none}#shell .mc .side.won{background:#ff4655}#shell .mc .side.out{opacity:.45}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 8px;font-size:11px;opacity:.9}#shell .acts button{margin:0;padding:7px 12px;font-size:11px}.mc details{padding:6px 10px;font-size:12px}
+@media(max-width:700px){.tree{flex-direction:column;gap:18px;overflow:visible}.col{flex:none;max-width:none}.col:not(:last-child) .mc::after{display:none}}
+</style>
+<style>
+.pl .x1{grid-column:2}.pl .x2{grid-column:3}#shell select.big{font-size:20px}#shell select option{background:#1a2433}
+body::before{background:linear-gradient(#05070db3,#05070dd9),url("https://images2.alphacoders.com/136/thumbbig-1360791.webp") center/cover no-repeat!important}
+@media(max-width:900px){body::before{background:linear-gradient(#05070da6,#05070dd9),url("https://i.pinimg.com/originals/f5/ff/a5/f5ffa507798af55f5dd739fb35b92e90.jpg") center/cover no-repeat!important}}
+@media(max-width:600px){.pl input.x{grid-column:2}}
 </style>
 </body></html><style>
 /* Compact sign-in / registration controls */
