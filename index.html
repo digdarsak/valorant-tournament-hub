@@ -299,6 +299,16 @@ function show(html){if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.
 const on=(id,f)=>$(id).onclick=f;
 const each=(a,f)=>shell.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(b.dataset[a]));
 
+let glideRun=0;
+["wheel","touchstart","keydown"].forEach(n=>addEventListener(n,()=>glideRun++,{passive:true}));
+function glide(id){const el=$(id),run=++glideRun,from=scrollY,max=document.documentElement.scrollHeight-innerHeight;
+ const to=Math.max(0,Math.min(max,id==="top"?0:from+el.getBoundingClientRect().top-80)),time=Math.min(1200,500+Math.abs(to-from)*.3);let start;
+ const step=now=>{if(run!==glideRun)return;start??=now;const p=Math.min(1,(now-start)/time),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+  scrollTo({top:from+(to-from)*e,behavior:"instant"});
+  if(p<1)return requestAnimationFrame(step);
+  if(id!=="top")el.animate([{boxShadow:"inset 6px 0 0 #ff4655",background:"#ff46552e"},{boxShadow:"inset 6px 0 0 #ff465500",background:"#ff465500"}],{duration:1100,easing:"ease-out"})};
+ requestAnimationFrame(step)}
+
 function signIn(){t=null;show(`<div class="land">
 <nav class="nav"><b>VALORANT<span>HUB</span></b><div><button data-go="top">Home</button><button data-go="info">Info</button><button data-go="rotation">Maps</button><button data-go="about">About</button><button data-go="contact">Contact</button><button data-go="auth">Sign in</button></div></nav>
 <header class="hero" id="top"><div><p class="kicker">// VALORANT TOURNAMENT SYSTEM</p><h1>Want to start a <em>tournament?</em></h1><p class="lead">Register your teams, toss the coin, veto the maps and watch the bracket move winners forward.</p><div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div></header>
@@ -309,7 +319,7 @@ function signIn(){t=null;show(`<div class="land">
 <section id="contact"><h2>Contact us</h2><div class="cards"><article><h3>Email</h3><p><a href="mailto:digdarsakpanda@gmail.com">digdarsakpanda@gmail.com</a></p></article><article><h3>Instagram</h3><p><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">@ikarix_og</a></p></article><article><h3>GitHub</h3><p><a href="https://github.com/digdarsak" target="_blank" rel="noopener">github.com/digdarsak</a></p></article><article><h3>LinkedIn</h3><p><a href="https://www.linkedin.com/in/digdarsak-panda-668038372" target="_blank" rel="noopener">Connect with me</a></p></article></div></section>
 <footer>VALORANTHUB · Self-made project, not affiliated with Riot Games.</footer></div>`);
  shell.querySelector("h1:not(.hero h1)").remove();
- each("go",id=>$(id).scrollIntoView({behavior:"smooth",block:"start"}));
+ each("go",glide);
  window.onart=()=>{const x=shell.querySelectorAll(".tile");x.forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent 50%,#05070dcc),url('${images[CURRENT_POOL[i]]||""}')`)};
  authBox(null,"")}
 function authBox(reg,email){
