@@ -285,7 +285,7 @@ const app=document.querySelector("main.app"),shell=$("shell");
 const back=document.createElement("button");back.id="back";back.textContent="BACK TO BRACKET";app.before(back);
 let user=null,data=null,t=null,key=null,ref=null,unsub=null;
 const fb=FIREBASE_CONFIG.apiKey&&window.firebase?(firebase.initializeApp(FIREBASE_CONFIG),{auth:firebase.auth(),db:firebase.firestore()}):null;
-if(fb&&/[?&](lp=1|screen=)/.test(location.search))fb.db.settings({experimentalForceLongPolling:true,merge:true});
+if(fb&&/[?&](lp=1|screen=)/.test(location.search))fb.db.settings({experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true});
 fb&&fb.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 async function cloudEnter(u){
  try{const r=fb.db.collection("users").doc(u.uid),d=await r.get({source:"server"});
