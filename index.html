@@ -159,6 +159,7 @@ let pool=freshPool();
 const $=id=>document.getElementById(id),team=i=>($(i?"team2":"team1").value.trim()||`TEAM ${i+1}`);
 const sequence=()=>mode===3?["ban","ban","pick","pick","ban","ban","decider"]:["ban","ban","pick","pick","pick","pick","decider"];
 const shown={};
+let logos=["",""];
 function render(){
  $("onlineMode").classList.toggle("active",tossMode==="online");$("lanMode").classList.toggle("active",tossMode==="lan");$("tossnote").textContent=tossMode==="online"?"ONLINE MATCH · RANDOM DIGITAL TOSS":"LAN MATCH · FLIP A REAL COIN, THEN RECORD IT";$("toss").textContent=tossMode==="online"?"FLIP COIN":"RECORD PHYSICAL TOSS";
  $("bo3").classList.toggle("active",mode===3);$("bo5").classList.toggle("active",mode===5);
@@ -175,18 +176,21 @@ function render(){
  const name=document.createElement("strong");name.textContent=m.name;el.append(name);
  if(m.status!=="available"){const tag=document.createElement("span");tag.className="tag";tag.textContent=m.status.toUpperCase();el.append(tag)}
  if(shown[m.name]&&shown[m.name]!==m.status&&m.status!=="available")el.classList.add("hit");shown[m.name]=m.status;
- if(winner!==null&&!done&&m.status==="available")el.onclick=()=>selectMap(i);$("maps").append(el)});
+ if(winner!==null&&!done&&m.status==="available")el.onclick=()=>selectMap(i);if(m.by!==undefined){const mark=document.createElement(logos[m.by]?"img":"span");mark.className="by";mark.title=`${m.status==="banned"?"Banned":"Picked"} by ${team(m.by)}`;
+   if(logos[m.by]){mark.src=logos[m.by];mark.alt=mark.title}else mark.textContent=team(m.by).slice(0,2).toUpperCase();el.append(mark);el.classList.add("has-by")}
+ const box=document.createElement("div"),cap=document.createElement("div");cap.className="sidecap";cap.textContent=m.side||"";box.append(el,cap);$("maps").append(box)});
 }
 function log(s){const d=document.createElement("div");d.innerHTML=s;$("feed").prepend(d)}
 function setWinner(i){if(started)return;winner=i;started=true;$("status").textContent="MAP SELECTION IN PROGRESS";log(`<b>${team(i)}</b> won the opening toss.`);render()}
 function selectMap(i){if(pool[i].status!=="available"||winner===null)return;const kind=sequence()[step],actor=[0,2,4].includes(step)?winner:1-winner,m=pool[i];
+ if(kind!=="decider")m.by=actor;
  if(kind==="ban"){m.status="banned";log(`<b>${team(actor)}</b> banned <b>${m.name}</b>.`)}
  else if(kind==="pick"){m.status="picked";log(`<b>${team(actor)}</b> picked <b>${m.name}</b>.`);step++;render();sideChoice(1-actor,m.name);return}
  else{m.status="decider";log(`<b>${m.name}</b> is a decider map.`)}
  step++;render();if(step>=sequence().length)complete();
 }
 function sideChoice(i,map){$("modal").innerHTML=`<div class="stepno">SIDE SELECTION</div><h2>${team(i)} CHOOSES</h2><p class="muted">The other team picked ${map}. Choose your starting side.</p><div class="choices"><button onclick="side('ATTACK',${i},'${map}')">ATTACK</button><button class="def" onclick="side('DEFENCE',${i},'${map}')">DEFENCE</button></div>`;$("overlay").classList.add("show")}
-window.side=(choice,i,map)=>{log(`<b>${team(i)}</b> chose <b>${choice}</b> on ${map}; ${team(1-i)} gets ${choice==="ATTACK"?"DEFENCE":"ATTACK"}.`);$("overlay").classList.remove("show")};
+window.side=(choice,i,map)=>{const chosen=pool.find(x=>x.name===map);if(chosen){chosen.side=`${team(i)} chose ${choice}`;render()}log(`<b>${team(i)}</b> chose <b>${choice}</b> on ${map}; ${team(1-i)} gets ${choice==="ATTACK"?"DEFENCE":"ATTACK"}.`);$("overlay").classList.remove("show")};
 function complete(){const left=pool.filter(m=>m.status==="available"||m.status==="decider");left.forEach(m=>m.status="decider");$("status").textContent="MAPS LOCKED";render();if(left.length){deciderIndex=pool.indexOf(left[0]);deciderCaller()}}
 let caller=0,call=true;
 const face=h=>h?"HEADS":"TAILS";
@@ -205,7 +209,7 @@ function showDeciderWinner(heads){
  ask(`<h2>${face(heads)}</h2><p><b>${team(win)}</b> won the toss. Choose a side.</p><div class="choices"><button onclick="deciderSide('ATTACK',${win})">ATTACK</button><button class="def" onclick="deciderSide('DEFENCE',${win})">DEFENCE</button></div>`);
 }
 window.showDeciderWinner=showDeciderWinner;
-window.deciderSide=(s,i)=>{log(`<b>${team(i)}</b> chose <b>${s}</b> on the decider; ${team(1-i)} gets ${s==="ATTACK"?"DEFENCE":"ATTACK"}.`);$("overlay").classList.remove("show")};
+window.deciderSide=(s,i)=>{if(pool[deciderIndex]){pool[deciderIndex].side=`${team(i)} chose ${s}`;render()}log(`<b>${team(i)}</b> chose <b>${s}</b> on the decider; ${team(1-i)} gets ${s==="ATTACK"?"DEFENCE":"ATTACK"}.`);$("overlay").classList.remove("show")};
 let flipRun=0;
 function setFace(c,heads){const f=c.querySelectorAll(".face");f[0].style.visibility=heads?"visible":"hidden";f[1].style.visibility=heads?"hidden":"visible"}
 function flipCoin(c,heads,done){
@@ -286,7 +290,7 @@ async function cloudEnter(u){
  try{const r=fb.db.collection("users").doc(u.uid),d=await r.get({source:"server"});
   user=u.email.toLowerCase();ref=r;data=d.exists?JSON.parse(d.data().json):load("vt_data_"+user,{list:[]});
   if(!d.exists)save();
-  unsub&&unsub();unsub=r.onSnapshot(x=>{if(x.exists&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);if(!shell.querySelector(".hero"))dash()}});
+  unsub&&unsub();unsub=r.onSnapshot(x=>{if(x.exists&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);if(!shell.querySelector(".hero"))game==="b"?blist():dash()}});
   signIn()}catch(e){alert("Could not load your tournaments. Check your connection and reload. "+e.message)}}
 async function cloudGo(reg,email,p,say){
  try{const c=reg?await fb.auth.createUserWithEmailAndPassword(email,p):await fb.auth.signInWithEmailAndPassword(email,p);
@@ -310,14 +314,20 @@ function glide(id){const el=$(id),run=++glideRun,from=scrollY,max=document.docum
   if(id!=="top")el.animate([{boxShadow:"inset 6px 0 0 #ff4655",background:"#ff46552e"},{boxShadow:"inset 6px 0 0 #ff465500",background:"#ff465500"}],{duration:1100,easing:"ease-out"})};
  requestAnimationFrame(step)}
 
-function signIn(game){t=null;const v=game===true&&!!user;show(`<div class="land${v?" val":""}">
+function sure(msg,only){return new Promise(done=>{const d=document.createElement("div");d.className="overlay show ask";
+ d.innerHTML=`<div class="modal" role="alertdialog" aria-modal="true"><p></p><div class="choices">${only?"":'<button class="no">CANCEL</button>'}<button class="yes">${only?"OK":"YES"}</button></div></div>`;
+ d.querySelector("p").textContent=msg;const end=v=>{d.remove();done(v)};
+ d.querySelector(".yes").onclick=()=>end(true);if(!only)d.querySelector(".no").onclick=()=>end(false);
+ d.onkeydown=e=>{if(e.key==="Escape")end(false)};document.body.append(d);d.querySelector("button").focus()})}
+function alert(msg){sure(msg,true)}
+function signIn(g){t=null;const v=g===true&&!!user;if(v)game="v";show(`<div class="land${v?" val":""}">
 <nav class="nav"><b>${v?"VALORANT<span>HUB</span>":"ESPORTS <span>TOURNAMENT HUB</span>"}</b><div><button data-go="top">Home</button><button data-go="info">Info</button><button data-go="rotation">${v?"Maps":"Games"}</button><button data-go="about">About</button><button data-go="contact">Contact</button>${user?'<button id="prof">👤 Profile</button>':'<button data-go="auth">Sign in</button>'}</div></nav>
-<header class="hero" id="top"><div><p class="kicker">// ${v?"VALORANT":"ESPORTS"} TOURNAMENT SYSTEM</p><h1>Want to start a <em>tournament?</em></h1>${v?`<p class="lead">Register your teams, toss the coin, veto the maps and watch the bracket move winners forward.</p>`:`<p class="lead">One place to host esports tournaments. Pick your game, register teams and run the bracket. Valorant is live, BGMI and PUBG Mobile are coming soon.</p>`}<div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div></header>
+<header class="hero" id="top"><div><p class="kicker">// ${v?"VALORANT":"ESPORTS"} TOURNAMENT SYSTEM</p><h1>Want to start a <em>tournament?</em></h1>${v?`<p class="lead">Register your teams, toss the coin, veto the maps and watch the bracket move winners forward.</p>`:`<p class="lead">One place to host esports tournaments. Pick your game, register teams and run the bracket. Run Valorant or BGMI events.</p>`}<div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div></header>
 ${v?`<div class="stats"><div><b>${ALL_MAPS.length}</b>Maps supported</div><div><b>32</b>Teams maximum</div><div><b>BO3 · BO5</b>Series formats</div></div>
-`:`<div class="stats"><div><b>1</b>Game live now</div><div><b>32</b>Teams per Valorant tournament</div><div><b>SOON</b>BGMI and PUBGM</div></div>`}${v?`<section id="info"><h2>How it works</h2><div class="cards">${[["Register teams","Add 2 to 32 teams, with players if you like."],["Set the bracket","Choose who faces whom in round one."],["Toss and veto","Ban, pick and choose sides, online or at LAN."],["Crown a champion","Record winners and the bracket updates itself."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("")}</div></section>
+`:`<div class="stats"><div><b>2</b>Games live now</div><div><b>32</b>Teams per Valorant tournament</div><div><b>16</b>Teams per BGMI lobby</div></div>`}${v?`<section id="info"><h2>How it works</h2><div class="cards">${[["Register teams","Add 2 to 32 teams, with players if you like."],["Set the bracket","Choose who faces whom in round one."],["Toss and veto","Ban, pick and choose sides, online or at LAN."],["Crown a champion","Record winners and the bracket updates itself."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("")}</div></section>
 <section id="rotation"><h2>${v?"Maps":"Valorant maps"} in rotation</h2><div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent 50%,#05070dcc),url('${images[n]||""}')">${n}</div>`).join("")}</div></section>
 `:`<section id="info"><h2>How it works</h2><div class="cards"><article><i>01</i><h3>Sign in</h3><p>Create a free account for your tournaments.</p></article><article><i>02</i><h3>Choose a game</h3><p>Open the hub for the game you are hosting.</p></article><article><i>03</i><h3>Set up your event</h3><p>Add teams and build the bracket.</p></article><article><i>04</i><h3>Run the matches</h3><p>Record results and crown a champion.</p></article></div></section>
-<section id="rotation"><h2>Games</h2><div class="cards"><article><h3>Valorant</h3><p>Live now. Brackets, coin toss, map veto and player auction.</p></article><article><h3>BGMI / PUBG Mobile</h3><p>Coming soon.</p></article></div></section>`}<section id="about"><h2>About me</h2><div class="panel me"><div class="avatar">DP</div><div class="bio"><h3>Digdarsak Panda</h3><div class="gname">GAMING NAME- IKARIX</div><p>BCA student at Siksha ‘O’ Anusandhan. I built Esports Tournament Hub to make running esports tournaments simple.</p><div class="chips"><span>Ex Esports Player</span></div><h4>My competitive experience</h4><div class="chips">${["VALORANT","VALORANT Mobile","BGMI","PUBG Mobile","PUBG: New State","Call of Duty"].map(x=>`<span>${x}</span>`).join("")}</div><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">Instagram · @ikarix_og</a></div></div></section>
+<section id="rotation"><h2>Games</h2><div class="cards"><article><h3>Valorant</h3><p>Live now. Brackets, coin toss, map veto and player auction.</p></article><article><h3>BGMI / PUBG Mobile</h3><p>Live now. Points table and player auction.</p></article></div></section>`}<section id="about"><h2>About me</h2><div class="panel me"><div class="avatar">DP</div><div class="bio"><h3>Digdarsak Panda</h3><div class="gname">GAMING NAME- IKARIX</div><p>BCA student at Siksha ‘O’ Anusandhan. I built Esports Tournament Hub to make running esports tournaments simple.</p><div class="chips"><span>Ex Esports Player</span></div><h4>My competitive experience</h4><div class="chips">${["VALORANT","VALORANT Mobile","BGMI","PUBG Mobile","PUBG: New State","Call of Duty"].map(x=>`<span>${x}</span>`).join("")}</div><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">Instagram · @ikarix_og</a></div></div></section>
 <section id="contact"><h2>Contact us</h2><div class="cards"><article><h3>Email</h3><p><a href="mailto:digdarsakpanda@gmail.com">digdarsakpanda@gmail.com</a></p></article><article><h3>Instagram</h3><p><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">@ikarix_og</a></p></article><article><h3>GitHub</h3><p><a href="https://github.com/digdarsak" target="_blank" rel="noopener">github.com/digdarsak</a></p></article><article><h3>LinkedIn</h3><p><a href="https://www.linkedin.com/in/digdarsak-panda-668038372" target="_blank" rel="noopener">Connect with me</a></p></article></div></section>
 <footer>ESPORTS TOURNAMENT HUB · Self-made project, not affiliated with Riot Games.</footer></div>`);
  shell.querySelector("h1:not(.hero h1)").remove();
@@ -330,12 +340,42 @@ ${v?`<div class="stats"><div><b>${ALL_MAPS.length}</b>Maps supported</div><div><
  if(!v)document.body.classList.add("hubbg");
  if(user)on("prof",profile)}
 function games(){
- $("auth").innerHTML=`<div class="games"><button id="gv"><b>VALORANT</b><small>Tournaments and player auction</small></button><button id="gb"><b>BGMI / PUBGM</b><small id="soon">Coming soon</small></button></div>`;
+ $("auth").innerHTML=`<div class="games"><button id="gv"><b>VALORANT</b><small>Tournaments and player auction</small></button><button id="gb"><b>BGMI / PUBGM</b><small>Points table and player auction</small></button></div>`;
  on("gv",()=>{signIn(true);scrollTo({top:0,behavior:"instant"})});on("gb",bgmi)}
-function bgmi(){t=null;show(`<div class="land"><nav class="nav"><b>BGMI <span>HUB</span></b><div><button id="bhome">Home</button><button id="prof">👤 Profile</button></div></nav><header class="hero"><div><p class="kicker">// BGMI / PUBG MOBILE</p><h1>Tournaments <em>coming soon</em></h1><p class="lead">BGMI and PUBG Mobile tournament tools are not ready yet. Check back later.</p></div></header></div>`);
- shell.querySelector("h1").remove();document.body.classList.add("bgmibg");scrollTo({top:0,behavior:"instant"});
- on("bhome",()=>{signIn();scrollTo({top:0,behavior:"instant"})});on("prof",profile)}
-function signOut(){if(!confirm("Do you want to sign out?"))return;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");user=data=null;closeEditor();signIn()}
+let game="v";
+const toTop=()=>scrollTo({top:0,behavior:"instant"});
+const goHub=()=>{game==="b"?bgmi():signIn(true);toTop()};
+const PP=[10,6,5,4,3,2,1,1],BMAPS=["Erangel","Miramar","Rondo"];
+function bgmi(){signIn(true);game="b";window.onart=null;document.body.classList.add("bgmibg");
+ const q=x=>shell.querySelector(x);
+ q(".nav b").innerHTML="BGMI <span>HUB</span>";q(".kicker").textContent="// BGMI TOURNAMENT SYSTEM";
+ q(".lead").textContent="Register your squads, record every match and let the points table rank them by placement and finishes.";
+ q(".stats").innerHTML="<div><b>3</b>Esports maps</div><div><b>16</b>Teams per lobby</div><div><b>10 PTS</b>For a chicken dinner</div>";
+ q("#info .cards").innerHTML=[["Register squads","Add 2 to 16 teams."],["Play matches","Pick Erangel, Miramar or Rondo."],["Enter results","Record each team's placement and finishes."],["Crown a champion","The points table ranks teams for you."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("");
+ q("#rotation h2").textContent="Esports map rotation";
+ q(".tiles").innerHTML=BMAPS.map((m,i)=>`<div class="tile" style="background-image:linear-gradient(135deg,${["#3f6b3f","#9a6b32","#7a3550"][i]},#0b111b)">${m}</div>`).join("");
+ on("vt",()=>{blist();toTop()});on("va",()=>{game="b";auction();toTop()})}
+function bshow(title,html){show('<div class="topbar"><button id="games">← BGMI HOME</button><button id="prof">👤 PROFILE</button></div>'+html);
+ shell.querySelector("h1").textContent=title;shell.prepend(shell.querySelector(".topbar"));document.body.classList.add("bgmibg");on("games",goHub);on("prof",profile)}
+function blist(){game="b";const L=data.bgmi||(data.bgmi=[]);
+ bshow("BGMI",`<div class="panel"><h2>New tournament</h2><input id="bn" maxlength="40" placeholder="Tournament name"><p class="muted">Team names, one per line (2 to 16)</p><textarea id="bt" rows="6"></textarea><p class="err" id="err" role="alert"></p><button id="new">START NEW TOURNAMENT</button></div><div class="panel"><h2>Your tournaments</h2>${L.map((x,i)=>`<div class="row"><b>${esc(x.name)}</b><span><button data-open="${i}">OPEN</button><button data-del="${i}">DELETE</button></span></div>`).join("")||'<p class="muted">No BGMI tournaments yet.</p>'}</div>`);
+ on("new",()=>{const name=tidy($("bn").value,40),teams=$("bt").value.split("\n").map(x=>tidy(x,24)).filter(Boolean);
+  if(!name)return $("err").textContent="Give your tournament a name.";
+  if(teams.length<2||teams.length>16||new Set(teams.map(x=>x.toLowerCase())).size<teams.length)return $("err").textContent="Enter 2 to 16 different team names.";
+  L.unshift({name,teams,matches:[]});save();bview(0)});
+ each("open",i=>bview(+i));
+ shell.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="TAP AGAIN TO DELETE";setTimeout(()=>{delete b.dataset.sure;b.textContent="DELETE"},4000);return}L.splice(+b.dataset.del,1);save();blist()})}
+function bview(n){const x=data.bgmi[n],N=x.teams.length;
+ const rows=x.teams.map((name,i)=>{const o={name,w:0,pp:0,k:0,last:99};x.matches.forEach(m=>{const [pl,k]=m.r[i];o.w+=pl===1;o.pp+=PP[pl-1]||0;o.k+=k;o.last=pl});return o})
+  .sort((a,b)=>(b.pp+b.k)-(a.pp+a.k)||b.w-a.w||b.pp-a.pp||b.k-a.k||a.last-b.last);
+ bshow(x.name,`<div class="panel"><h2>Points table</h2><div class="pts"><table><tr><th>#</th><th>Team</th><th>WWCD</th><th>Place</th><th>Finishes</th><th>Total</th></tr>${rows.map((o,i)=>`<tr><td>${i+1}</td><td>${esc(o.name)}</td><td>${o.w}</td><td>${o.pp}</td><td>${o.k}</td><td><b>${o.pp+o.k}</b></td></tr>`).join("")}</table></div><p class="muted">Matches played: ${x.matches.map(m=>m.map).join(", ")||"none"}</p></div>
+ <div class="panel"><h2>Match ${x.matches.length+1}</h2><select id="bm">${BMAPS.map(m=>`<option>${m}</option>`).join("")}</select>${x.teams.map((name,i)=>`<div class="res"><span>${esc(name)}</span><input class="pl_" type="number" min="1" max="${N}" placeholder="Place" aria-label="Placement for ${esc(name)}"><input class="kl" type="number" min="0" placeholder="Finishes" aria-label="Finishes for ${esc(name)}"></div>`).join("")}<p class="err" id="err" role="alert"></p><div class="tools"><button id="save">SAVE MATCH</button><button id="undo" ${x.matches.length?"":"disabled"}>UNDO LAST MATCH</button><button id="home">ALL TOURNAMENTS</button></div></div>`);
+ on("save",()=>{const pl=[...shell.querySelectorAll(".pl_")].map(e=>+e.value),kl=[...shell.querySelectorAll(".kl")].map(e=>+e.value);
+  if(new Set(pl).size<N||pl.some(v=>!Number.isInteger(v)||v<1||v>N))return $("err").textContent=`Give each team a different placement from 1 to ${N}.`;
+  if(kl.some(v=>!Number.isInteger(v)||v<0))return $("err").textContent="Finishes must be 0 or more.";
+  x.matches.push({map:$("bm").value,r:pl.map((v,i)=>[v,kl[i]])});save();bview(n)});
+ on("undo",()=>{x.matches.pop();save();bview(n)});on("home",blist)}
+async function signOut(){if(!await sure("Do you want to sign out?"))return;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");user=data=null;closeEditor();signIn()}
 function profile(){
  const f=data.profile||{},done=data.list.filter(x=>champion(x)!==null).length,pass=fb&&fb.auth.currentUser?.providerData.some(x=>x.providerId==="password");
  const field=(k,l)=>`<label for="pf_${k}">${l}</label><input id="pf_${k}" maxlength="50" value="${esc(f[k]||(k==="name"&&fb&&fb.auth.currentUser?.displayName)||"")}">`;
@@ -346,7 +386,7 @@ function profile(){
  $("modal").classList.add("wide");$("overlay").classList.add("show");
  const say=m=>$("pfmsg").textContent=m;
  on("pfsave",()=>{data.profile=Object.fromEntries(["name","ign","phone","org"].map(k=>[k,tidy($("pf_"+k).value,50)]));save();say("Profile saved.")});
- on("pfmine",()=>{closeEditor();dash();scrollTo(0,0)});
+ on("pfmine",()=>{closeEditor();game==="b"?blist():dash();scrollTo(0,0)});
  if(pass)on("pfpass",()=>fb.auth.sendPasswordResetEmail(user).then(()=>say("Password reset link sent to your email.")).catch(e=>say(e.message)));
  on("pfout",signOut);on("pfclose",closeEditor)}
 addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").querySelector(".pf"))closeEditor()});
@@ -389,19 +429,19 @@ function dash(){t=null;
   if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent="TAP AGAIN TO DELETE";setTimeout(()=>{delete btn.dataset.sure;btn.textContent="DELETE"},4000);return}
   const i=+btn.dataset.del,o=data.list[i];if(fb&&o.invite&&!o.slots)inv(o.invite).update({open:false}).catch(()=>{});data.list.splice(i,1);save();dash()})}
 
-function auction(){t=null;const a=data.auction;
- const head=h=>{show(`<div class="tools">${a?'<button id="wipe">NEW AUCTION</button>':""}</div>`+h);shell.querySelector("h1").textContent="Player auction";shell.insertAdjacentHTML("afterbegin",'<div class="topbar"><button id="games">← VALORANT HOME</button><button id="prof">👤 PROFILE</button></div>');on("games",()=>{signIn(true);scrollTo({top:0,behavior:"instant"})});on("prof",profile)};
+function auction(){t=null;const key=game==="b"?"bauction":"auction",a=data[key];
+ const head=h=>{show(`<div class="tools">${a?'<button id="wipe">NEW AUCTION</button>':""}</div>`+h);shell.querySelector("h1").textContent="Player auction";shell.insertAdjacentHTML("afterbegin",`<div class="topbar"><button id="games">← ${game==="b"?"BGMI":"VALORANT"} HOME</button><button id="prof">👤 PROFILE</button></div>`);if(game==="b")document.body.classList.add("bgmibg");on("games",goHub);on("prof",profile)};
  const redo=()=>{save();auction()};
  if(!a){head(`<div class="panel"><h2>Set up the auction</h2><p class="muted">Team names, one per line</p><textarea id="at" rows="4"></textarea><p class="muted">Player names, one per line</p><textarea id="ap" rows="8"></textarea><p class="muted">Points per team</p><input id="am" type="number" value="1000"><p class="muted">Base price</p><input id="ab" type="number" value="50"><p class="muted">Bid increase</p><input id="ai" type="number" value="10"><p class="err" id="err" role="alert"></p><button id="go">START AUCTION</button></div>`);
   on("go",()=>{const lines=id=>[...new Set($(id).value.split("\n").map(x=>tidy(x)).filter(Boolean))],T=lines("at"),P=lines("ap"),[m,b,i]=["am","ab","ai"].map(x=>Math.floor(+$(x).value));
    if(T.length<2||!P.length)return $("err").textContent="Add at least 2 teams and 1 player.";
    if(!(b>0&&i>0&&m>=b))return $("err").textContent="Use positive numbers, with points at least equal to the base price.";
-   data.auction={teams:T.map(n=>({n,left:m,squad:[]})),q:P,unsold:[],base:b,inc:i,bids:[]};redo()});return}
+   data[key]={teams:T.map(n=>({n,left:m,squad:[]})),q:P,unsold:[],base:b,inc:i,bids:[]};redo()});return}
  const price=a.bids.length?a.base+a.inc*(a.bids.length-1):0,next=price?price+a.inc:a.base,lead=a.bids.at(-1),who=a.q[0];
  head((who!==undefined?`<div class="panel lot"><p class="muted">${a.q.length} left to auction</p><h2>${esc(who)}</h2><div class="price">${price||a.base}</div><p>${price?`Highest bid: <b>${esc(a.teams[lead].n)}</b>`:"Base price. No bids yet."}</p><div class="tools">${a.teams.map((x,i)=>`<button data-bid="${i}" ${x.left<next||i===lead?"disabled":""}>${esc(x.n)} +${next}</button>`).join("")}</div><div class="tools"><button id="sold" ${price?"":"disabled"}>SOLD</button><button id="pass" ${price?"disabled":""}>UNSOLD</button><button id="undo" ${price?"":"disabled"}>UNDO BID</button></div></div>`
   :`<div class="panel"><h2>Auction complete</h2>${a.unsold.length?`<p class="muted">Unsold: ${a.unsold.map(esc).join(", ")}</p><button id="again">AUCTION UNSOLD PLAYERS</button>`:""}</div>`)
   +`<div class="cards">${a.teams.map(x=>`<article><h3>${esc(x.n)}</h3><p><b>${x.left}</b> points left</p>${x.squad.map(([n,c])=>`<p>${esc(n)}: ${c}</p>`).join("")}</article>`).join("")}</div>`);
- on("wipe",()=>{if(confirm("Delete this auction and all squads?")){delete data.auction;redo()}});
+ on("wipe",async()=>{if(await sure("Delete this auction and all squads?")){delete data[key];redo()}});
  each("bid",i=>{a.bids.push(+i);redo()});
  if(who!==undefined){on("sold",()=>{const x=a.teams[lead];x.left-=price;x.squad.push([a.q.shift(),price]);a.bids=[];redo()});on("pass",()=>{a.unsold.push(a.q.shift());redo()});on("undo",()=>{a.bids.pop();redo()})}
  else if(a.unsold.length)on("again",()=>{a.q=a.unsold;a.unsold=[];redo()})}
@@ -412,13 +452,13 @@ function setup(){
  const clean=v=>v.replace(/[<>&]/g,"").trim();
  function frame(step,pct,title,body,next){
   show(`<div class="panel wz"><div class="bar"><i style="width:${pct}%"></i></div><p class="step">${step}</p><h2>${title}</h2>${body}<p class="err" id="err" role="alert"></p><div class="nv"><button id="bk">BACK</button><button id="nx">${next}</button></div></div><button id="quit">CANCEL SETUP</button>`);
-  on("quit",()=>{if(confirm("Discard this tournament setup?"))dash()})}
+  on("quit",async()=>{if(await sure("Discard this tournament setup?"))dash()})}
  const err=m=>$("err").textContent=m;
  const enterKey=()=>all(".wz input").forEach(x=>x.onkeydown=e=>{if(e.key==="Enter")$("nx").click()});
  function nameStep(){
   frame("STEP 1 OF 4",10,"Name your tournament",`<input id="tn" class="big" maxlength="40" placeholder="e.g. SOA ITER VERSE"><p class="muted">Tournament level</p><select id="lvl" class="big">${Object.entries(LEVELS).map(([k,v])=>`<option value="${k}" ${k===(d.level||"open")?"selected":""}>${v}</option>`).join("")}</select>`,"NEXT");
   $("tn").value=d.name;$("tn").focus();enterKey();
-  on("bk",()=>{if(confirm("Discard this tournament setup?"))dash()});
+  on("bk",async()=>{if(!$("tn").value.trim()||await sure("Discard this tournament setup?"))dash()});
   on("nx",()=>{d.name=clean($("tn").value);d.level=$("lvl").value;LV=d.level;d.name?countStep():err("Give your tournament a name.")})}
  function countStep(){
   frame("STEP 2 OF 4",22,"How many teams?",`<div class="picks">${[2,4,8,16,32].map(n=>`<button data-n="${n}">${n}</button>`).join("")}</div><input id="cnt" class="big" type="number" min="2" max="32"><p class="muted">How will teams be added?</p><label class="sw"><input type="radio" name="how" id="manual" ${d.link?"":"checked"}><span><b>I will enter them myself</b></span></label><label class="sw"><input type="radio" name="how" id="link" ${d.link?"checked":""}><span><b>Owners or coaches join by link</b><br>You approve each team.</span></label><label class="sw"><input id="must" type="checkbox" ${d.must?"checked":""}><span><b>Make player details compulsory</b><br>Every team needs 5 players with name and in-game name.</span></label>`,"NEXT");
@@ -430,13 +470,14 @@ function setup(){
  function teamStep(i){
   const tm=d.teams[i]||(d.teams[i]={name:"",roster:[]});
   const line=(p,j)=>`<div class="pl"><b>${j+1}</b><input class="rn" maxlength="30" placeholder="Player name" value="${esc(p.n||"")}"><input class="ig" maxlength="24" placeholder="In-game name, e.g. ikarix#9320" value="${esc(p.g||"")}">${xIn(p)}</div>`;
-  frame(`STEP 3 OF 4 · TEAM ${i+1} OF ${d.count}`,25+65*i/d.count,`Team ${i+1}`,`<input id="team" class="big" maxlength="24" placeholder="Team name" value="${esc(tm.name)}"><p class="muted">Players ${d.must?"(5 required, up to 2 substitutes)":"(optional)"}</p><div id="rows">${Array.from({length:Math.max(5,tm.roster.length)},(_,j)=>line(tm.roster[j]||{},j)).join("")}</div><button id="sub">+ ADD SUBSTITUTE</button>${coachRow(tm.coach)}`,i===d.count-1?"REVIEW":"NEXT TEAM");
+  frame(`STEP 3 OF 4 · TEAM ${i+1} OF ${d.count}`,25+65*i/d.count,`Team ${i+1}`,`<input id="team" class="big" maxlength="24" placeholder="Team name" value="${esc(tm.name)}">${logoField(tm.logo)}<p class="muted">Players ${d.must?"(5 required, up to 2 substitutes)":"(optional)"}</p><div id="rows">${Array.from({length:Math.max(5,tm.roster.length)},(_,j)=>line(tm.roster[j]||{},j)).join("")}</div><button id="sub">+ ADD SUBSTITUTE</button>${coachRow(tm.coach)}`,i===d.count-1?"REVIEW":"NEXT TEAM");
   $("team").focus();enterKey();
-  const read=()=>{tm.name=clean($("team").value);tm.coach={n:clean($("cn").value),g:clean($("cg").value)};tm.roster=all("#rows .pl").map(r=>({n:clean(r.querySelector(".rn").value),g:clean(r.querySelector(".ig").value),...xRead(r,clean)}))};
+  const read=()=>{tm.name=clean($("team").value);tm.logo=getLogo();tm.coach={n:clean($("cn").value),g:clean($("cg").value)};tm.roster=all("#rows .pl").map(r=>({n:clean(r.querySelector(".rn").value),g:clean(r.querySelector(".ig").value),...xRead(r,clean)}))};
   on("sub",()=>{const n=all("#rows .pl").length;if(n>=7)return err("A team can have up to 7 players.");$("rows").insertAdjacentHTML("beforeend",line({},n));enterKey()});
   on("bk",()=>{read();i?teamStep(i-1):countStep()});
   on("nx",()=>{read();
    if(!tm.name)return err("Enter the team name.");
+   if(!tm.logo)return err("Add the team logo.");
    if(badIgn(tm.roster)||badIgn([tm.coach]))return err(IGN_MSG);
    if(d.teams.slice(0,d.count).some((x,j)=>j!==i&&x.name.toLowerCase()===tm.name.toLowerCase()))return err("Another team already has that name.");
    if(d.must){if(incomplete(tm.roster,true))return err("Fill in every player field for the first 5 players.");
@@ -450,7 +491,7 @@ function setup(){
   on("nx",()=>{
    if(new Set(list.map(x=>x.name.toLowerCase())).size<list.length)return err("Team names must be different.");
    if(d.must&&list.some(x=>incomplete(x.roster,true)))return err("Some teams are missing player details. Tap them to edit.");
-   const teams=list.map(x=>{const roster=x.roster.filter(p=>p.n||p.g);const coach=x.coach||{};return{name:x.name,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
+   const teams=list.map(x=>{const roster=x.roster.filter(p=>p.n||p.g);const coach=x.coach||{};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
    let size=2;while(size<teams.length)size*=2;
    let n=0;const byes=size-teams.length,slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<byes?null:n++);
    t={name:d.name,teams,slots,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();bracket()})}
@@ -473,14 +514,21 @@ const coachText=(list,c)=>[list,c.n||c.g?"Coach: "+(c.g?`${c.n} (${c.g})`.trim()
 let esub=null;
 const tidy=(v,n=30)=>String(v||"").replace(/[<>&]/g,"").trim().slice(0,n);
 const plRows=()=>[0,1,2,3,4,5,6].map(j=>`<div class="pl"><b>${j+1}</b><input class="rn" maxlength="30" placeholder="Player name${j>4?" (substitute)":""}"><input class="ig" maxlength="24" placeholder="In-game name, e.g. ikarix#9320">${xIn({})}</div>`).join("");
-const teamForm=()=>`<input id="team" class="big" maxlength="24" placeholder="Team name">${plRows()}${coachRow()}`;
+const okLogo=v=>typeof v==="string"&&v.length<30000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:"";
+const logoField=(v="")=>`<p class="muted">Team logo</p><div class="logorow"><img id="logoview" alt="Team logo preview" ${okLogo(v)?`src="${v}"`:""}><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></div>`;
+const getLogo=()=>okLogo($("logoview").getAttribute("src"));
+shell.addEventListener("change",e=>{if(e.target.id!=="logo"||!e.target.files[0])return;const img=new Image(),url=URL.createObjectURL(e.target.files[0]);
+ img.onload=()=>{const c=document.createElement("canvas"),k=80/Math.max(img.width,img.height);c.width=c.height=80;c.getContext("2d").drawImage(img,(80-img.width*k)/2,(80-img.height*k)/2,img.width*k,img.height*k);$("logoview").src=c.toDataURL("image/webp",.8);URL.revokeObjectURL(url)};
+ img.onerror=()=>alert("That file is not an image we can read. Use PNG, JPG or WEBP.");img.src=url});
+const teamForm=()=>`<input id="team" class="big" maxlength="24" placeholder="Team name">${logoField()}${plRows()}${coachRow()}`;
 function readTeam(must){
  const name=tidy($("team").value,24),all=[...shell.querySelectorAll(".pl")].filter(r=>r.querySelector(".rn")).map(r=>({n:tidy(r.querySelector(".rn").value),g:tidy(r.querySelector(".ig").value,24),...xRead(r,v=>tidy(v,60))}));
  if(!name)return"Enter the team name.";
+ if(!getLogo())return"Add your team logo.";
  if(incomplete(all,must))return"Fill in every player field for the first 5 players and any substitute.";
  if(badIgn(all)||badIgn([{g:tidy($("cg").value,24)}]))return IGN_MSG;
- return{name,roster:all.filter(p=>p.n||p.g),coach:{n:tidy($("cn").value),g:tidy($("cg").value,24)}}}
-const asTeam=x=>{const roster=(Array.isArray(x.roster)?x.roster:[]).slice(0,7).map(p=>({n:tidy(p&&p.n),g:tidy(p&&p.g,24),...Object.fromEntries(extra().map(([k])=>[k,tidy(p&&p[k],60)]))}));const coach={n:tidy(x.coach&&x.coach.n),g:tidy(x.coach&&x.coach.g,24)};return{name:tidy(x.name,24),roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}};
+ return{name,logo:getLogo(),roster:all.filter(p=>p.n||p.g),coach:{n:tidy($("cn").value),g:tidy($("cg").value,24)}}}
+const asTeam=x=>{const roster=(Array.isArray(x.roster)?x.roster:[]).slice(0,7).map(p=>({n:tidy(p&&p.n),g:tidy(p&&p.g,24),...Object.fromEntries(extra().map(([k])=>[k,tidy(p&&p[k],60)]))}));const coach={n:tidy(x.coach&&x.coach.n),g:tidy(x.coach&&x.coach.g,24)};return{name:tidy(x.name,24),logo:okLogo(x.logo),roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}};
 const inv=id=>fb.db.collection("invites").doc(id);
 async function openLink(d){
  if(!fb)return alert("Invite links work only on the live website.");
@@ -497,9 +545,9 @@ function lobby(){LV=t.level||"open";
  const add=x=>{if(cur.teams.length>=cur.count)return alert("All team slots are filled.");if(cur.teams.some(y=>y.name.toLowerCase()===x.name.toLowerCase()))return alert("A team with that name is already in.");cur.teams.push(x);save();return true};
  on("home",dash);
  on("copy",()=>navigator.clipboard.writeText(link).then(()=>$("copy").textContent="LINK COPIED").catch(()=>$("lnk").select()));
- each("rm",i=>{if(confirm("Remove this team?")){cur.teams.splice(i,1);save();lobby()}});
+ each("rm",async i=>{if(await sure("Remove this team?")){cur.teams.splice(i,1);save();lobby()}});
  on("own",()=>{$("ownf").innerHTML=teamForm()+'<button id="ownok">ADD TEAM</button>';on("ownok",()=>{const x=readTeam(cur.mustPlayers);if(typeof x==="string")return alert(x);if(add(asTeam(x)))lobby()})});
- on("start",async()=>{if(cur.teams.length<2)return alert("You need at least 2 teams.");if(!confirm("Close registration? The link will stop accepting teams."))return;
+ on("start",async()=>{if(cur.teams.length<2)return alert("You need at least 2 teams.");if(!await sure("Close registration? The link will stop accepting teams."))return;
   try{await inv(cur.invite).update({open:false})}catch(e){return alert("Could not close the link: "+e.message)}
   let size=2;while(size<cur.teams.length)size*=2;let n=0;const byes=size-cur.teams.length,slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<byes?null:n++);
   cur.slots=slots;save();bracket()});
@@ -508,7 +556,7 @@ function lobby(){LV=t.level||"open";
   const list=s.docs.map(doc=>({doc,team:asTeam(doc.data())}));
   box.innerHTML=list.map((e,i)=>`<div class="row"><span><b>${esc(e.team.name)}</b><br><small>${esc(e.team.players||"No player details")}</small></span><span><button data-ok="${i}">ACCEPT</button><button data-no="${i}">REJECT</button></span></div>`).join("")||'<p class="muted">No requests yet.</p>';
   each("ok",i=>{if(add(list[i].team)){list[i].doc.ref.delete();lobby()}});
-  each("no",i=>{if(confirm("Reject this team?"))list[i].doc.ref.delete()})},e=>{$("pend").textContent="Could not load requests: "+e.message})}
+  each("no",async i=>{if(await sure("Reject this team?"))list[i].doc.ref.delete()})},e=>{$("pend").textContent="Could not load requests: "+e.message})}
 async function joinPage(id){
  if(!fb)return show('<div class="panel"><p>Could not connect. Check your internet and reload.</p></div>');
  let info;try{info=(await inv(id).get()).data()}catch(e){}
@@ -517,7 +565,7 @@ async function joinPage(id){
  show(`<div class="panel wz"><p class="step">JOIN TOURNAMENT</p><h2>${esc(info.name)}</h2><p class="muted">Player details are ${info.must?"compulsory (5 players)":"optional"}. The organiser will see what you enter.</p>${teamForm()}<p class="err" id="err" role="alert"></p><button id="send">SUBMIT TEAM</button></div>`);
  on("send",async()=>{const x=readTeam(info.must);if(typeof x==="string")return $("err").textContent=x;
   $("send").disabled=true;
-  try{await inv(id).collection("entries").add({name:x.name,roster:x.roster,coach:x.coach,at:Date.now()});show(`<div class="panel"><h2>Team submitted</h2><p><b>${esc(x.name)}</b> is waiting for the organiser’s approval. You can close this page.</p></div>`)}
+  try{await inv(id).collection("entries").add({name:x.name,logo:x.logo,roster:x.roster,coach:x.coach,at:Date.now()});show(`<div class="panel"><h2>Team submitted</h2><p><b>${esc(x.name)}</b> is waiting for the organiser’s approval. You can close this page.</p></div>`)}
   catch(e){$("send").disabled=false;$("err").textContent="Could not submit. Registration may have closed."}})}
 
 // bracket engine: every match has two sources (a slot, or the winner/loser of another match)
@@ -565,8 +613,8 @@ function bracket(){if(!t.slots)return lobby();
  if(!locked)on("rand",()=>{for(let i=t.seeds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[t.seeds[i],t.seeds[j]]=[t.seeds[j],t.seeds[i]]}seeded(t);redo()});
  shell.querySelectorAll("[data-slot]").forEach(el=>el.onchange=()=>{const i=+el.dataset.slot,v=+el.value,j=t.slots.indexOf(v);t.slots[j]=t.slots[i];t.slots[i]=v;redo()});
  each("play",play);
- each("won",s=>{const [id,i]=s.split(":");if(confirm(`Confirm ${t.teams[i].name} won this match?`+(id===G.last?" This locks the tournament.":""))){t.w[id]=+i;redo();if(id===G.last)party()}});
- each("undo",id=>{if(!confirm("Undo this result? Later matches that depend on it are cleared."))return;
+ each("won",async s=>{const [id,i]=s.split(":");if(await sure(`Confirm ${t.teams[i].name} won this match?`+(id===G.last?" This locks the tournament.":""))){t.w[id]=+i;redo();if(id===G.last)party()}});
+ each("undo",async id=>{if(!await sure("Undo this result? Later matches that depend on it are cleared."))return;
   const gone=[id];for(const g of gone)for(const m of Object.values(G.M))if([m.a,m.b].some(s=>s.w===g||s.l===g)&&!gone.includes(m.id))gone.push(m.id);
   gone.forEach(g=>{delete t.w[g];if(g!==id)delete t.m[g]});redo()})}
 
@@ -577,6 +625,7 @@ function party(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return
 function play(k){const G=graph(t),s=t.m[k],ids=[val(t,G,G.M[k].a),val(t,G,G.M[k].b)];
  shell.hidden=true;app.hidden=back.hidden=false;
  [0,1].forEach(i=>{const el=$("team"+(i+1));el.value=t.teams[ids[i]].name;el.readOnly=true;el.title=t.teams[ids[i]].players||""});
+ logos=ids.map(i=>okLogo(t.teams[i].logo));
  mode=3;reset(false);
  if(s){({mode,winner,step,started,deciderIndex,tossMode,caller,call}=s);pool=s.pool;$("feed").innerHTML=s.feed;$("status").textContent=s.status;render();
   if(s.modal){$("modal").innerHTML=s.modal;$("overlay").classList.add("show");if($("dflip"))deciderFlip(call)}}
@@ -732,3 +781,10 @@ html body :is(#shell,.app,#modal) button.def:not(.side){box-shadow:inset 0 0 0 1
 body.hubbg::before{background:linear-gradient(#05070da6,#05070dd9),url("https://cdn.freepixel.com/thumb/free-photos-a-large-esports-arena-with-a-stage-screens-and-an-audience-the-stage-is-set-up-with-gaming-stations-th-1004522134.jpg") center/cover no-repeat!important}
 body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https://wallpaperaccess.com/full/2342629.jpg") center/cover no-repeat!important}
 </style>
+<style>.pts{overflow-x:auto}.pts table{width:100%;border-collapse:collapse}.pts th,.pts td{padding:9px;text-align:left;border-bottom:1px solid #ffffff1c}
+.res{display:grid;grid-template-columns:1fr 100px 110px;gap:8px;align-items:center}@media(max-width:600px){.res{grid-template-columns:1fr 70px 80px}}</style>
+<style>.overlay.ask{z-index:30}.ask p{font-size:17px;line-height:1.5}.ask button{background:#1a2433;color:#fff;box-shadow:inset 0 0 0 1px #ff4655}.ask .yes{background:#c52b3c}</style>
+<style>.logorow{display:flex;gap:12px;align-items:center}#logoview{width:64px;height:64px;flex:none;border:1px dashed #ffffff55;border-radius:8px}#logoview:not([src]){visibility:hidden;width:0;margin-right:-12px}
+.map .by{position:absolute;left:7px;bottom:7px;z-index:2;width:34px;height:34px;display:grid;place-items:center;object-fit:contain;filter:none;border-radius:7px;background:#0a0f17;border:2px solid #ff4655;font:700 13px Arial}
+.map.picked .by{border-color:#35e58b}.map img.by,.map:hover img.by{filter:none;transform:none}.map.has-by strong{left:50px}
+.sidecap{min-height:18px;margin-top:5px;font-size:11px;font-weight:700;text-align:center;text-transform:uppercase;color:#f4c75b;overflow-wrap:anywhere}</style>
