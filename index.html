@@ -658,8 +658,8 @@ function bidView(id,tid){shell.querySelector("h1").textContent="Live bidding";
   if(!x)return paint('<div class="panel"><p>Waiting for the organiser to approve your team.</p>'+outBtn+'</div>'),outBind();
   paint(`<div class="panel lot"><h2>${esc(x.name)}</h2><p>${x.left} points · ${slotsLeft(A,x)} slots left</p>${A.lot?card(p)+`<div class="price">${A.lot.by?A.lot.bid:A.base}</div><p>${A.lot.by?"Highest: "+esc(A.teams[A.lot.by].name):"No bids yet"} · <span id="cd">${A.lot.paused?"Paused":left+"s"}</span></p><button id="bid" ${canBid(A,tid)?"":"disabled"}>BID ${nextBid(A)}</button>`:`<p>${A.ended?"The auction has ended.":A.started?"Waiting for the next player.":"Waiting for the organiser to start the auction."}</p>`}</div>${squads(A)}${outBtn}`);outBind();
   if(A.lot)on("bid",()=>{$("bid").disabled=true;aref(id).collection("bids").add({tid,pid:A.lot.pid,amt:nextBid(A)}).catch(()=>alert("Bid not sent. Check your connection."))})};
- asubs.push(aref(id).onSnapshot(async d=>{A=d.data();if(!A)return paint('<div class="panel"><p>This auction no longer exists.</p></div>');
-  if(A.lot){const s=A.lot.pid+A.lot.n;if(s!==seen){if(!p||p.k!==A.lot.pid)p={k:A.lot.pid,...(await aref(id).collection("players").doc(A.lot.pid).get()).data()};seen=s;left=A.secs}}draw()}));
+ asubs.push(aref(id).onSnapshot(async d=>{try{A=d.data();if(!A)return paint('<div class="panel"><p>This auction no longer exists.</p></div>');
+  if(A.lot){const s=A.lot.pid+A.lot.n;if(s!==seen){if(!p||p.k!==A.lot.pid){const pd=await aref(id).collection("players").doc(A.lot.pid).get();if(!pd.exists)throw new Error("Player details are missing from this auction.");p={k:A.lot.pid,...pd.data()}}seen=s;left=A.secs}}draw()}catch(e){paint('<div class="panel"><p>Could not sync live auction: '+esc(e.message)+'</p></div>')}}));
  asubs.push(aref(id).collection("teams").doc(tid).onSnapshot(d=>{if(!d.exists&&!d.metadata.fromCache)location.reload()}));
  atick=setInterval(()=>{if(A?.lot&&!A.lot.paused&&left>0&&$("cd"))$("cd").textContent=--left+"s"},1000)}
 
@@ -716,10 +716,11 @@ function screenPage(id){apage("Auction screen");
  const message=m=>el.innerHTML=`<div class="bs-mid"><h2>${m}</h2></div>`;message("Connecting to the auction");
  const rank=n=>{const u=RK[akey(n)+String(n).replace(/\D/g,"")];return `${u?`<img src="${u}" alt="">`:""}<b>${esc(n||"-")}</b>`};
  const teams=lead=>`<div class="bs-teams">${Object.entries(A.teams).map(([k,x])=>`<div class="bs-team${k===lead?" on":""}">${img(x.logo)}<b>${esc(x.name)}</b><div class="t">${x.left} pts</div><div class="bs-pips">${Array.from({length:A.squad},(_,i)=>`<i class="${i<x.squad.length?"f":""}"></i>`).join("")}</div></div>`).join("")}</div>`;
- const draw=()=>{if(!A)return;const lot=A.lot;if(lot&&p?.k!==lot.pid)return;
+ const draw=()=>{if(!A)return;const lot=A.lot;
   const head=`<header><h1>${esc(A.name)} player auction</h1>${document.fullscreenElement?"":'<button id="fs">FULL SCREEN</button>'}</header>`;
-  if(A.ended||!A.started||!p){el.style.setProperty("--c","#ff4655");
-   el.innerHTML=head+`<div class="bs-mid"><h2>${A.ended?"Auction complete":A.started?"Next player coming up":"The auction starts soon"}</h2>${A.ended?`<div class="bs-squads">${Object.values(A.teams).map(x=>`<div>${img(x.logo)}<b>${esc(x.name)}</b>${x.squad.map(m=>`<p>${esc(m.n)}: ${m.p}</p>`).join("")}</div>`).join("")}</div>`:""}</div>`+(A.ended?"":teams())}
+  if(lot&&p?.k!==lot.pid){el.style.setProperty("--c","#ff4655");el.innerHTML=head+`<div class="bs-mid"><h2>Loading live player details</h2><p>Live auction is active — syncing the current lot.</p></div>`+teams(lot.by);return}
+  if(A.ended||!A.started||!lot){el.style.setProperty("--c","#ff4655");
+   el.innerHTML=head+`<div class="bs-mid"><h2>${A.ended?"Auction complete":A.started?"Waiting for next player":"The auction starts soon"}</h2>${A.ended?`<div class="bs-squads">${Object.values(A.teams).map(x=>`<div>${img(x.logo)}<b>${esc(x.name)}</b>${x.squad.map(m=>`<p>${esc(m.n)}: ${m.p}</p>`).join("")}</div>`).join("")}</div>`:""}</div>`+(A.ended?"":teams())}
   else{const ag=AG[akey(p.agents?.[0])],tid=!lot&&A.sold[p.k],s=tid&&A.teams[tid],price=s?.squad.find(m=>m.id===p.k)?.p,lead=lot?lot.by:tid,lt=lead&&A.teams[lead];
    el.style.setProperty("--c",AGENT_COL[akey(p.agents?.[0])]||"#ff4655");
    const bidKey=p.k+(lot?lot.bid:price||""),hit=bidKey!==shownBid?" bs-hit":"";shownBid=bidKey;
@@ -748,8 +749,13 @@ function screenPage(id){apage("Auction screen");
  let last="";const apply=async d=>{const j=JSON.stringify(d.data()||null);if(j===last&&(!A?.lot||p?.k===A.lot.pid))return;last=j;A=d.data();if(!A)return message("This auction link is not working");
   const lot=A.lot;if(lot){const k=lot.pid+lot.n;if(k!==seen){seen=k;left=A.secs}
    if(p?.k!==lot.pid){try{const x=PL[lot.pid]||(await aref(id).collection("players").doc(lot.pid).get()).data();if(A.lot?.pid!==lot.pid)return;p={...x,k:lot.pid,no:lot.no}}catch(e){return fail(e)}}}draw()};
+ // Prime the display with a server read immediately; the snapshot listener then
+ // keeps it live, while the short poll is a fallback for restricted browser networks.
+ let busy=false;
+ const prime=async()=>{try{await apply(await aref(id).get({source:"server"}))}catch(e){fail(e)}};
  asubs.push(aref(id).onSnapshot(apply,fail));
- let busy=false;const poll=setInterval(async()=>{if(busy)return;busy=true;try{await apply(await aref(id).get({source:"server"}))}catch(e){}busy=false},2000);
+ prime();
+ const poll=setInterval(async()=>{if(busy)return;busy=true;try{await apply(await aref(id).get({source:"server"}))}catch(e){/* snapshot listener may still be healthy */}finally{busy=false}},1000);
  asubs.push(()=>clearInterval(poll));
  atick=setInterval(()=>{if(A?.lot&&!A.lot.paused&&left>0&&$("scd")){$("scd").textContent=--left+"s";$("sbar").style.width=left/A.secs*100+"%"}},1000)}
 
