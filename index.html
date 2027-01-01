@@ -665,49 +665,69 @@ function bidView(id,tid){shell.querySelector("h1").textContent="Live bidding";
 // ===== Big screen (projector) =====
 const AGENT_COL={astra:"#8b4dff",breach:"#e8742c",brimstone:"#e2662b",chamber:"#c9a24a",clove:"#d36bd8",cypher:"#a9b4c2",deadlock:"#5aa9d6",fade:"#5b6bb5",gekko:"#8fd13f",harbor:"#14a58f",iso:"#6f5cff",jett:"#4fc3f7",kayo:"#3f7bd9",killjoy:"#f2c318",neon:"#2f6bff",omen:"#5b4bc4",phoenix:"#ff7a1a",raze:"#ff8f1f",reyna:"#a43ee8",sage:"#27c7a0",skye:"#6dbb4a",sova:"#3d8bff",tejo:"#d99a2b",veto:"#4d8f8b",viper:"#22b95a",vyse:"#8a7cc9",waylay:"#c58bff",yoru:"#3552e0"};
 const akey=n=>String(n||"").toLowerCase().replace(/[^a-z]/g,"");
-const SCSS=`#bs{position:fixed;inset:0;z-index:50;overflow:auto;color:#fff;display:flex;flex-direction:column;gap:2vh;padding:2.5vh 2.5vw;--c:#ff4655;background:linear-gradient(115deg,transparent 55%,color-mix(in srgb,var(--c) 35%,transparent) 55% 72%,transparent 72%),radial-gradient(circle at 75% 35%,color-mix(in srgb,var(--c) 55%,#07040d),#07040d 70%);font-family:Arial,sans-serif;transition:--c .4s}
-#bs h1,#bs h2,#bs .big{font-family:Teko,Impact,sans-serif;margin:0;line-height:1}
-#bs header{display:flex;justify-content:space-between;align-items:center}#bs header h1{font-size:4.5vh}#bs header button{width:auto;opacity:.6}
-#bs .main{flex:1;display:grid;grid-template-columns:24vw 1fr 27vw;gap:2vw;align-items:center;min-height:0}
-#bs .box{background:#0b0714cc;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);border-radius:1.4vh;padding:1.6vh 1.4vw;box-shadow:0 0 3vh color-mix(in srgb,var(--c) 30%,transparent)}
-#bs .face{position:relative;text-align:center}#bs .face img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:1vh;display:block}#bs .face b{display:block;font-size:2.4vh;margin-top:1.2vh}
-#bs h2{font-size:9vh;overflow-wrap:anywhere}#bs .ign{font-size:3vh;opacity:.8}
-#bs .pair{display:grid;grid-template-columns:1fr 1fr;gap:1vw;margin-top:1.8vh}#bs .pair small,#bs .bids small{display:block;opacity:.7;font-size:1.7vh}
-#bs .rank{display:flex;gap:.8vw;align-items:center;font-size:2.4vh}#bs .rank img{height:6vh}
-#bs .agents{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;text-align:center;margin-top:1.8vh;font-size:2vh}#bs .agents img{height:9vh;display:block;margin:auto}#bs .agents div:first-child{color:color-mix(in srgb,var(--c) 45%,#fff);font-weight:700}
-#bs .big{font-size:9vh}#bs .now{background:color-mix(in srgb,var(--c) 35%,#0b0714)}
-#bs .time{font-size:4vh;margin-top:1.5vh;text-align:center}
-#bs .art{align-self:stretch;position:relative;min-height:30vh}#bs .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#bs .art span{position:absolute;right:0;bottom:0;font:700 11vh Teko,Impact,sans-serif;text-transform:uppercase;text-shadow:0 0 3vh var(--c)}
-#bs .stamp{font:700 7vh Teko,Impact,sans-serif;text-align:center;margin-top:2vh;border:.5vh solid var(--c);border-radius:1vh;padding:1vh}
-#bs .bids,#bs .teams{display:flex;gap:1vw;flex-wrap:wrap}#bs .bids>div,#bs .teams>div{flex:1;min-width:11vw;font-size:2.1vh}#bs .teams img{height:3vh;vertical-align:middle;margin-right:.5vw}
-#bs .mid{margin:auto;text-align:center}
-@media(max-width:900px){#bs .main{grid-template-columns:1fr}#bs .art{display:none}}`;
+const SCSS=`#bs{--c:#ff4655;position:fixed;inset:0;z-index:50;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:2vh;padding:2.5vh 2vw;color:#fff;font-family:Arial,sans-serif;background:radial-gradient(ellipse at 22% 55%,color-mix(in srgb,var(--c) 60%,#07040d),#07040d 68%)}
+#bs h1,#bs h2,#bs .t{font-family:Teko,Impact,sans-serif;text-transform:uppercase;margin:0;line-height:1}
+#bs header{display:flex;justify-content:space-between;align-items:center;border-bottom:.3vh solid var(--c);padding-bottom:1vh}#bs header h1{font-size:5vh;letter-spacing:.2vw}#bs header button{width:auto}
+#bs .bs-stage{display:grid;grid-template-columns:31vw minmax(0,1fr) 27vw;gap:2vw;min-height:0}
+#bs .bs-hero{position:relative;min-height:0}
+#bs .bs-word{position:absolute;left:0;top:0;font-size:17vh;color:transparent;-webkit-text-stroke:.25vh color-mix(in srgb,var(--c) 75%,#fff);opacity:.55;white-space:nowrap}
+#bs .bs-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 4vh var(--c))}
+#bs .bs-photo{position:absolute;left:0;bottom:0;width:13vw;aspect-ratio:1;object-fit:cover;border:.5vh solid #fff;box-shadow:1vh 1vh 0 var(--c)}
+#bs .bs-info{display:flex;flex-direction:column;justify-content:center;gap:2.2vh;min-width:0;min-height:0}
+#bs h2{font-size:min(12vh,7vw);overflow-wrap:anywhere}#bs .bs-sub{font-size:2.8vh;opacity:.85}
+#bs .bs-row{display:flex;gap:2vw;border-top:1px solid #ffffff38;padding-top:1.8vh}#bs .bs-row>div{flex:1;text-align:left;font-size:2.4vh}
+#bs small{display:block;font-size:1.8vh;opacity:.7;margin-bottom:.6vh}#bs .bs-row img{height:7vh;vertical-align:middle;margin-right:.5vw}
+#bs .bs-money{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:1.5vh;padding:2vh 1.5vw;background:#0b0714d9;border-top:1vh solid var(--c);min-height:0;overflow:hidden}
+#bs .bs-price{font-size:min(22vh,11vw);color:#ffd66b;font-variant-numeric:tabular-nums}
+#bs .bs-lead{font-size:4.5vh;overflow-wrap:anywhere}#bs .bs-lead img{height:6vh;vertical-align:middle;margin-right:.6vw}
+#bs .bs-time{font-size:8vh}#bs .bs-bar{height:1.2vh;background:#ffffff26}#bs .bs-bar i{display:block;height:100%;background:var(--c);transition:width 1s linear}
+#bs .bs-log{display:flex;justify-content:space-between;font-size:2.1vh;padding:.7vh 0;border-bottom:1px solid #ffffff1f}
+#bs .bs-stamp{font-size:13vh;border:.8vh solid var(--c);padding:1vh;transform:rotate(-7deg)}
+#bs .bs-teams{display:flex;gap:1vw;overflow-x:auto}#bs .bs-team{flex:1 0 13vw;background:#0b0714d9;border-bottom:.6vh solid #ffffff30;padding:1.2vh 1vw;font-size:2vh}
+#bs .bs-team.on{border-bottom-color:#ffd66b;background:#2a2140}#bs .bs-team img{height:3.5vh;vertical-align:middle;margin-right:.5vw}
+#bs .bs-team .t{font-size:4vh;margin-top:.4vh}#bs .bs-pips{display:flex;gap:.3vw;margin-top:.6vh}#bs .bs-pips i{flex:1;height:.8vh;background:#ffffff26}#bs .bs-pips i.f{background:#fff}
+#bs .bs-mid{grid-row:2;align-self:center;text-align:center;overflow:auto;max-height:100%}#bs .bs-mid h2{margin-bottom:3vh}
+#bs .bs-squads{display:flex;flex-wrap:wrap;gap:1vw;font-size:2vh}#bs .bs-squads>div{flex:1;min-width:16vw;background:#0b0714d9;padding:1.5vh}
+#bs.bs-new .bs-hero,#bs.bs-new .bs-info{animation:bsin .6s ease-out}#bs .bs-hit{animation:bspop .45s ease-out}
+@keyframes bsin{from{opacity:0;transform:translateX(-4vw)}}@keyframes bspop{from{transform:scale(1.25)}}
+@media(max-width:900px){#bs{overflow:auto;display:block}#bs .bs-stage{grid-template-columns:1fr}#bs .bs-hero{height:45vh}#bs .bs-price{font-size:14vh}#bs h2{font-size:9vh}}
+@media(prefers-reduced-motion:reduce){#bs *{animation:none!important;transition:none!important}}`;
 function screenPage(id){apage("Auction screen");
  const st=document.createElement("style");st.textContent=SCSS;const el=document.createElement("div");el.id="bs";document.body.append(st,el);
- let A,p,seen="",left=0,AG={},RK={};
- const rank=n=>`<div class="rank">${RK[akey(n)+String(n).replace(/\D/g,"")]?`<img src="${RK[akey(n)+String(n).replace(/\D/g,"")]}" alt="">`:""}<b>${esc(n)}</b></div>`;
- const teams=()=>`<div class="teams">${Object.values(A.teams).map(x=>`<div class="box">${img(x.logo)}<b>${esc(x.name)}</b><br>${x.left} points, ${x.squad.length}/${A.squad} players</div>`).join("")}</div>`;
- const draw=()=>{if(!A)return;const lot=A.lot,ready=p&&(!lot||p.k===lot.pid),head=`<header><h1>${esc(A.name)} player auction</h1>${document.fullscreenElement?"":'<button id="fs">FULL SCREEN</button>'}</header>`;
-  if(lot&&!ready)return;
+ let A,p,seen="",left=0,AG={},RK={},shownP="",shownBid="";
+ const message=m=>el.innerHTML=`<div class="bs-mid"><h2>${m}</h2></div>`;message("Connecting to the auction");
+ const rank=n=>{const u=RK[akey(n)+String(n).replace(/\D/g,"")];return `${u?`<img src="${u}" alt="">`:""}<b>${esc(n||"-")}</b>`};
+ const teams=lead=>`<div class="bs-teams">${Object.entries(A.teams).map(([k,x])=>`<div class="bs-team${k===lead?" on":""}">${img(x.logo)}<b>${esc(x.name)}</b><div class="t">${x.left} pts</div><div class="bs-pips">${Array.from({length:A.squad},(_,i)=>`<i class="${i<x.squad.length?"f":""}"></i>`).join("")}</div></div>`).join("")}</div>`;
+ const draw=()=>{if(!A)return;const lot=A.lot;if(lot&&p?.k!==lot.pid)return;
+  const head=`<header><h1>${esc(A.name)} player auction</h1>${document.fullscreenElement?"":'<button id="fs">FULL SCREEN</button>'}</header>`;
   if(A.ended||!A.started||!p){el.style.setProperty("--c","#ff4655");
-   el.innerHTML=head+`<div class="mid"><h2>${A.ended?"Auction complete":A.started?"Next player coming up":"The auction starts soon"}</h2></div>`+(A.ended?`<div class="teams">${Object.values(A.teams).map(x=>`<div class="box">${img(x.logo)}<b>${esc(x.name)}</b>${x.squad.map(m=>`<p>${esc(m.n)}: ${m.p}</p>`).join("")}</div>`).join("")}</div>`:teams())}
-  else{const best=AG[akey(p.agents?.[0])],sold=!lot&&A.sold[p.k],s=sold&&A.teams[sold],price=s?.squad.find(m=>m.id===p.k)?.p;
+   el.innerHTML=head+`<div class="bs-mid"><h2>${A.ended?"Auction complete":A.started?"Next player coming up":"The auction starts soon"}</h2>${A.ended?`<div class="bs-squads">${Object.values(A.teams).map(x=>`<div>${img(x.logo)}<b>${esc(x.name)}</b>${x.squad.map(m=>`<p>${esc(m.n)}: ${m.p}</p>`).join("")}</div>`).join("")}</div>`:""}</div>`+(A.ended?"":teams())}
+  else{const ag=AG[akey(p.agents?.[0])],tid=!lot&&A.sold[p.k],s=tid&&A.teams[tid],price=s?.squad.find(m=>m.id===p.k)?.p,lead=lot?lot.by:tid,lt=lead&&A.teams[lead];
    el.style.setProperty("--c",AGENT_COL[akey(p.agents?.[0])]||"#ff4655");
-   const result=lot?"":s?`<div class="stamp">SOLD to ${esc(s.name)} for ${price}</div>`:A.unsold.includes(p.k)?'<div class="stamp">UNSOLD</div>':'<div class="stamp">Next player coming up</div>';
-   el.innerHTML=head+`<div class="main"><div class="box face">${img(p.photo,"")}<b>${p.no?`Player #${p.no}, `:""}${esc(p.role)}</b></div>
-   <div><h2>${esc(p.name)}</h2><div class="ign">${esc(p.ign)}</div><div class="pair"><div class="box"><small>Current rank</small>${rank(p.rank)}</div><div class="box"><small>Peak rank</small>${rank(p.peak)}</div></div>
-   <div class="box agents">${(p.agents||[]).map(a=>`<div>${AG[akey(a)]?`<img src="${AG[akey(a)].displayIcon}" alt="">`:""}${esc(a)}</div>`).join("")}</div>
-   ${lot?`<div class="pair"><div class="box"><small>Base price</small><div class="big">${A.base}</div></div><div class="box now"><small>${lot.by?"Highest: "+esc(A.teams[lot.by]?.name):"No bids yet"}</small><div class="big">${lot.by?lot.bid:"-"}</div></div></div><div class="time" id="scd">${lot.paused?"Paused":left+"s"}</div>`:result}</div>
-   <div class="art">${best?`<img src="${best.fullPortrait}" alt=""><span>${esc(best.displayName)}</span>`:""}</div></div>
-   ${lot?.log?.length?`<div class="bids">${lot.log.map(b=>`<div class="box"><small>${esc(A.teams[b.t]?.name)}</small><b>${b.a}</b></div>`).join("")}</div>`:""}${teams()}`}
+   const bidKey=p.k+(lot?lot.bid:price||""),hit=bidKey!==shownBid?" bs-hit":"";shownBid=bidKey;
+   el.classList.toggle("bs-new",p.k!==shownP);shownP=p.k;
+   const money=lot?`<div><small>${lot.by?"Current bid":"Base price"}</small><div class="t bs-price${hit}">${lot.by?lot.bid:A.base}</div></div>
+    <div class="t bs-lead">${lt?img(lt.logo)+esc(lt.name):"Waiting for the first bid"}</div>
+    <div class="t bs-time" id="scd">${lot.paused?"Paused":left+"s"}</div><div class="bs-bar"><i id="sbar" style="width:${Math.min(100,left/A.secs*100)}%"></i></div>
+    <div>${(lot.log||[]).map(b=>`<div class="bs-log"><span>${esc(A.teams[b.t]?.name)}</span><b>${b.a}</b></div>`).join("")}</div>`
+    :s?`<div class="t bs-stamp${hit}">Sold</div><div class="t bs-price">${price}</div><div class="t bs-lead">${img(s.logo)}${esc(s.name)}</div>`
+    :`<div class="t bs-stamp">${A.unsold.includes(p.k)?"Unsold":"Next up soon"}</div>`;
+   el.innerHTML=head+`<div class="bs-stage"><div class="bs-hero">${ag?`<div class="t bs-word">${esc(ag.displayName)}</div><img class="bs-art" src="${ag.fullPortrait}" alt="">`:""}${img(p.photo,"bs-photo")}</div>
+    <div class="bs-info"><div><h2>${esc(p.name)}</h2><div class="bs-sub">${p.no?`Player #${p.no}, `:""}${esc(p.ign)}, ${esc(p.role)}</div></div>
+    <div class="bs-row"><div><small>Current rank</small>${rank(p.rank)}</div><div><small>Peak rank</small>${rank(p.peak)}</div></div>
+    <div class="bs-row">${(p.agents||[]).map((a,i)=>`<div><small>${i?"Also plays":"Best agent"}</small>${AG[akey(a)]?`<img src="${AG[akey(a)].displayIcon}" alt="">`:""}<b>${esc(a)}</b></div>`).join("")}</div></div>
+    <div class="bs-money">${money}</div></div>`+teams(lead)}
   const f=$("fs");if(f)f.onclick=()=>el.requestFullscreen?.()};
  document.addEventListener("fullscreenchange",draw);
  const api=u=>fetch("https://valorant-api.com/v1/"+u).then(r=>r.json()).then(j=>j.data);
  api("agents?isPlayableCharacter=true").then(d=>{d.forEach(a=>AG[akey(a.displayName)]=a);draw()}).catch(()=>{});
  api("competitivetiers").then(d=>{d.at(-1).tiers.forEach(t=>{const n=String(t.tierName);RK[akey(n)+n.replace(/\D/g,"")]=t.largeIcon});draw()}).catch(()=>{});
- asubs.push(aref(id).onSnapshot(async d=>{A=d.data();if(!A)return el.innerHTML='<div class="mid"><h2>This auction link is not working</h2></div>';
-  const lot=A.lot;if(lot){const k=lot.pid+lot.n;if(k!==seen){seen=k;left=A.secs;if(p?.k!==lot.pid){const x=(await aref(id).collection("players").doc(lot.pid).get()).data();if(A.lot?.pid!==lot.pid)return;p={...x,k:lot.pid,no:lot.no}}}}draw()}));
- atick=setInterval(()=>{if(A?.lot&&!A.lot.paused&&left>0&&$("scd"))$("scd").textContent=--left+"s"},1000)}
+ if(!fb)return message("Firebase did not load. Check the internet connection and reload.");
+ const fail=e=>message("Could not load the auction: "+esc(e.code||e.message));
+ asubs.push(aref(id).onSnapshot(async d=>{A=d.data();if(!A)return message("This auction link is not working");
+  const lot=A.lot;if(lot){const k=lot.pid+lot.n;if(k!==seen){seen=k;left=A.secs}
+   if(p?.k!==lot.pid){try{const x=(await aref(id).collection("players").doc(lot.pid).get()).data();if(A.lot?.pid!==lot.pid)return;p={...x,k:lot.pid,no:lot.no}}catch(e){return fail(e)}}}draw()},fail));
+ atick=setInterval(()=>{if(A?.lot&&!A.lot.paused&&left>0&&$("scd")){$("scd").textContent=--left+"s";$("sbar").style.width=left/A.secs*100+"%"}},1000)}
 
 async function vauction(){game="v";mark("vauc");apage("Player auction",true);
  if(!fb)return paint('<div class="panel"><p>The live auction needs Firebase. Open your live website.</p></div>');
