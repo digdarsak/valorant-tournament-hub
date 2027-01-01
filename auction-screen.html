@@ -63,6 +63,26 @@ button:hover{background:#433448}button:focus-visible{outline:3px solid white;out
 #bs .bs-mid p{font-size:2.4vh;line-height:1.5;margin:1vh auto;max-width:60ch}
 #bs .bs-empty{padding:2vh;font-size:2vh;opacity:.75}
 @media(max-width:900px){#bs header{flex-wrap:wrap;gap:12px}#bs .bs-head-actions{gap:10px}#bs .bs-mid{padding:4vh 0}}
+/* BGMI: the same live transport, with a readable 16-squad stage and no agent artwork. */
+#bs.bs-bgmi{--c:#e8b34a;background:radial-gradient(ellipse at 72% 32%,#594928,#111713 56%,#080d0b 90%);font-family:Arial,sans-serif}
+#bs.bs-bgmi .bs-stage{grid-template-columns:minmax(0,22fr) minmax(0,50fr) minmax(0,28fr);gap:1.4vw}
+#bs.bs-bgmi .bs-card{max-height:55vh}
+#bs.bs-bgmi .bs-hero{display:flex;align-items:center;justify-content:center}
+#bs.bs-bgmi .bs-bg-details{width:100%;display:grid;gap:1.3vh;padding:1.5vh 1.2vw}
+#bs.bs-bgmi .bs-bg-details .t{font-size:6vh;overflow-wrap:anywhere}
+#bs.bs-bgmi .bs-agents{font-size:2.2vh;text-align:left}
+#bs.bs-bgmi .bs-agents small{font-size:1.6vh}
+#bs.bs-bgmi .bs-foot{grid-template-columns:minmax(0,1fr);gap:.8vh}
+#bs.bs-bgmi .bs-foot>.bs-box{display:flex;gap:1vw;align-items:center;justify-content:space-between;padding:.8vh 1vw}
+#bs.bs-bgmi .bs-foot .bs-log{flex:1;gap:.5vw;border-bottom:0}
+#bs.bs-bgmi .bs-teams{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.5vw;overflow:visible}
+#bs.bs-bgmi .bs-team{padding:.65vh .5vw;min-width:0;font-size:1.65vh}
+#bs.bs-bgmi .bs-team b{overflow-wrap:anywhere}
+#bs.bs-bgmi .bs-team img{height:2.8vh}
+#bs.bs-bgmi .bs-team .t{font-size:3.2vh;margin-top:.3vh}
+#bs.bs-bgmi .bs-pips{margin-top:.4vh}
+#bs.bs-bgmi .bs-pips i{height:.5vh}
+@media(max-width:900px){#bs.bs-bgmi .bs-stage{grid-template-columns:1fr}#bs.bs-bgmi .bs-hero{height:auto;margin:1vh 0}#bs.bs-bgmi .bs-teams{grid-template-columns:repeat(2,minmax(0,1fr))}#bs.bs-bgmi .bs-foot>.bs-box{flex-wrap:wrap}#bs.bs-bgmi .bs-team{padding:1vh}#bs.bs-bgmi .bs-bg-details{padding:2vh}}
 </style>
 </head>
 <body>
@@ -79,7 +99,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const okLogo=v=>typeof v==="string"&&v.length<30000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:"";
 const img=(v,c="tl")=>okLogo(v)?'<img class="'+c+'" src="'+v+'" alt="">':"";
 const artUrl=v=>typeof v==="string"&&/^https:\/\/media\.valorant-api\.com\//i.test(v)?esc(v):"";
-const el=$("bs"),q=new URLSearchParams(location.search),id=q.get("screen");
+const el=$("bs"),q=new URLSearchParams(location.search),id=q.get("screen"),bg=typeof id==="string"&&id.startsWith("bgmi_");
+if(bg)el.classList.toggle("bs-bgmi",true);
 let A=null,player=null,playerId="",playerGeneration=0,playerStop=null,auctionStop=null,playerProblem="";
 let result=null,serverSeen=false,connection="connecting",problem="",shownP="",shownBid="";
 const AG={},RK={};
@@ -87,7 +108,7 @@ const connLabel=()=>({connecting:"CONNECTING",live:"LIVE",cached:"SYNCING · LAS
 const points=v=>Number.isFinite(+v)?String(+v):"—";
 const teamMap=()=>A?.teams||{};
 const teams=lead=>'<div class="bs-teams">'+Object.entries(teamMap()).map(([k,x])=>'<div class="bs-team'+(k===lead?' on':'')+'">'+img(x.logo)+'<b>'+esc(x.name)+'</b><div class="t">'+points(x.left)+' pts</div><div class="bs-pips">'+Array.from({length:Math.max(0,Math.min(30,Number(A.squad)||0))},(_,i)=>'<i class="'+(i<(x.squad||[]).length?'f':'')+'"></i>').join('')+'</div></div>').join('')+'</div>';
-const rank=n=>{const u=artUrl(RK[akey(n)+String(n??"").replace(/\D/g,"")]);return (u?'<img src="'+u+'" alt="">':'')+'<b>'+esc(n||"—")+'</b>'};
+const rank=n=>{const u=bg?"":artUrl(RK[akey(n)+String(n??"").replace(/\D/g,"")]);return (u?'<img src="'+u+'" alt="">':'')+'<b>'+esc(n||"—")+'</b>'};
 const clock=()=>{
  const l=A?.lot;
  if(!l)return {text:"",pct:0,unknown:false};
@@ -108,18 +129,18 @@ function bindHeader(){
  if(retry)retry.onclick=()=>location.reload();
 }
 function draw(){
- const lot=A?.lot,head='<header><h1>'+esc(A?.name?A.name+" player auction":"Player auction")+'</h1><div class="bs-head-actions"><span class="bs-connection '+(connection==="live"?"live":connection==="error"||connection==="offline"?"error":"")+'" role="status">'+connLabel()+'</span>'+(connection==="error"||connection==="offline"||connection==="cached"?'<button id="retry">RECONNECT</button>':'')+'<button id="fs">'+(document.fullscreenElement?"EXIT FULL SCREEN":"FULL SCREEN")+'</button></div></header>';
+ const lot=A?.lot,head='<header><h1>'+esc(A?.name?A.name+(bg?" · BGMI auction":" player auction"):(bg?"BGMI player auction":"Player auction"))+'</h1><div class="bs-head-actions"><span class="bs-connection '+(connection==="live"?"live":connection==="error"||connection==="offline"?"error":"")+'" role="status">'+connLabel()+'</span>'+(connection==="error"||connection==="offline"||connection==="cached"?'<button id="retry">RECONNECT</button>':'')+'<button id="fs">'+(document.fullscreenElement?"EXIT FULL SCREEN":"FULL SCREEN")+'</button></div></header>';
  const warning=problem?'<p class="bs-warning">'+esc(problem)+'</p>':'';
  const finish=()=>{bindHeader();tick()};
- const mid=(title,body="",footer="")=>{el.style.setProperty("--c","#ff4655");el.classList.remove("bs-new");el.innerHTML=head+'<div class="bs-mid"><h2>'+esc(title)+'</h2>'+warning+body+'</div>'+footer;finish()};
+ const mid=(title,body="",footer="")=>{el.style.setProperty("--c",bg?"#e8b34a":"#ff4655");el.classList.remove("bs-new");el.innerHTML=head+'<div class="bs-mid"><h2>'+esc(title)+'</h2>'+warning+body+'</div>'+footer;finish()};
  if(!A){mid(problem?"Unable to connect":connection==="offline"?"Offline":"Connecting to the auction",problem?"":"<p>Waiting for the latest live auction state.</p>");return}
  if(A.ended){mid("Auction complete",'<div class="bs-squads">'+Object.values(teamMap()).map(x=>'<div>'+img(x.logo)+'<b>'+esc(x.name)+'</b>'+(x.squad||[]).map(m=>'<p>'+esc(m.n)+': '+points(m.p)+'</p>').join('')+'</div>').join('')+'</div>');return}
  if(!A.started){mid("The auction starts soon","",teams());return}
  const active=lot||result;
  if(!active){mid("Waiting for next player","",teams());return}
- const p=playerId===active.pid?player:null,ag=AG[akey(p?.agents?.[0])],lead=lot?.by||result?.tid,lt=lead&&teamMap()[lead];
+ const p=playerId===active.pid?player:null,ag=bg?null:AG[akey(p?.agents?.[0])],lead=lot?.by||result?.tid,lt=lead&&teamMap()[lead];
  const sold=!lot&&!!result?.tid,unsold=!lot&&!result?.tid;
- const colour=AGENT_COL[akey(p?.agents?.[0])]||"#ff4655";
+ const colour=bg?"#e8b34a":AGENT_COL[akey(p?.agents?.[0])]||"#ff4655";
  el.style.setProperty("--c",colour);
  const bidKey=active.pid+":"+(lot?.n??"result")+":"+(lot?.bid??result?.price??"");
  const hit=bidKey!==shownBid?" bs-hit":"";shownBid=bidKey;
@@ -129,12 +150,14 @@ function draw(){
  const bidding=lot?'<div class="bs-clock"><span>Ends in</span><div class="t bs-time'+(c.unknown?" unknown":"")+'" id="scd">'+c.text+'</div><div class="bs-bar"><i id="sbar" style="width:'+c.pct+'%"></i></div></div><div class="t bs-lead">'+(lt?img(lt.logo)+esc(lt.name)+" leads":"Waiting for the first bid")+'</div>':'<div class="t bs-lead">'+(sold?img(lt?.logo)+"Sold to "+esc(lt?.name||"Team"):"Unsold · waiting for the next player")+'</div>';
  const label=sold?"Sold for":unsold?"Result":lot?.by?"Current bid":"No bids yet";
  const price=sold?points(result.price):lot?.by?points(lot.bid):"—";
+ const details=bg?'<div class="bs-box bs-bg-details"><div><small>'+(lot?'Next bid':'Auction result')+'</small><div class="t">'+(lot?points(lot.by?Number(lot.bid)+Number(A.inc):A.base):state)+'</div></div>'+(lt?'<div><small>Leading team budget</small><div class="t">'+points(lt.left)+' pts</div></div><div><small>Squad places used</small><div class="t">'+(lt.squad||[]).length+' / '+points(A.squad)+'</div></div>':'<div><small>Accepted teams</small><div class="t">'+Object.keys(teamMap()).length+'</div></div>')+'</div>':"";
+ const attrs=bg?["Preferred map","Play style","Speciality"].map((l,i)=>'<div><small>'+l+'</small><b>'+esc(p?.agents?.[i]||"—")+'</b></div>').join(''):((p?.agents||[]).map(a=>{const u=artUrl(AG[akey(a)]?.displayIcon);return '<div>'+(u?'<img src="'+u+'" alt="">':'')+'<b>'+esc(a)+'</b></div>'}).join('')||'<small>Agent details</small>');
  el.innerHTML=head+'<div class="bs-stage"><div class="bs-card">'+(photo||'<div class="bs-placeholder">'+(p?"No player photo":"Loading player details")+'</div>')+'<div class="t bs-no">'+(active.no?"#"+points(active.no):"")+'</div><div class="bs-state">'+state+'</div></div>'+
  '<div class="bs-info">'+warning+'<div><h2>'+esc(p?.name||"Loading player")+'</h2><div class="bs-sub">'+(p?"IGN: "+esc(p.ign)+", "+esc(p.role):esc(playerProblem||"The bid and timer are shown while the player loads."))+'</div></div>'+
  '<div class="bs-row"><div><small>Current rank</small>'+rank(p?.rank)+'</div><div><small>Peak rank</small>'+rank(p?.peak)+'</div></div>'+
- '<div class="bs-box bs-agents">'+((p?.agents||[]).map(a=>{const u=artUrl(AG[akey(a)]?.displayIcon);return '<div>'+(u?'<img src="'+u+'" alt="">':'')+'<b>'+esc(a)+'</b></div>'}).join('')||'<small>Agent details</small>')+'</div>'+
+ '<div class="bs-box bs-agents">'+attrs+'</div>'+
  '<div class="bs-bids"><div class="bs-box"><small>Base price</small><div class="t bs-price">'+points(A.base)+'</div></div><div class="bs-box bs-now"><small>'+label+'</small><div class="t bs-price'+hit+'">'+price+'</div></div></div>'+bidding+'</div>'+
- '<div class="bs-hero">'+(artUrl(ag?.fullPortrait)?'<div class="t bs-word">'+esc(ag.displayName)+'</div><img class="bs-art" src="'+artUrl(ag.fullPortrait)+'" alt="">':'')+'</div></div>'+
+ '<div class="bs-hero">'+(bg?details:artUrl(ag?.fullPortrait)?'<div class="t bs-word">'+esc(ag.displayName)+'</div><img class="bs-art" src="'+artUrl(ag.fullPortrait)+'" alt="">':'')+'</div></div>'+
  '<div class="bs-foot"><div class="bs-box"><b>Live bids</b>'+((lot?.log||result?.log||[]).slice(0,3).map(b=>'<div class="bs-log"><span>'+esc(teamMap()[b.t]?.name||"Team")+'</span><b>'+points(b.a)+'</b></div>').join('')||"<small>No bids to show</small>")+'</div>'+teams(lead)+'</div>';
  finish();
 }
@@ -211,8 +234,8 @@ setInterval(tick,150);
 start();
 // Appearance is optional; these requests cannot hold up bids or countdowns.
 const api=u=>fetch("https://valorant-api.com/v1/"+u).then(r=>{if(!r.ok)throw new Error("art unavailable");return r.json()}).then(j=>j.data);
-api("agents?isPlayableCharacter=true").then(d=>{d.forEach(a=>AG[akey(a.displayName)]=a);draw()}).catch(()=>{});
-api("competitivetiers").then(d=>{d.at(-1).tiers.forEach(t=>{const n=String(t.tierName);RK[akey(n)+n.replace(/\D/g,"")]=t.largeIcon});draw()}).catch(()=>{});
+if(!bg)api("agents?isPlayableCharacter=true").then(d=>{d.forEach(a=>AG[akey(a.displayName)]=a);draw()}).catch(()=>{});
+if(!bg)api("competitivetiers").then(d=>{d.at(-1).tiers.forEach(t=>{const n=String(t.tierName);RK[akey(n)+n.replace(/\D/g,"")]=t.largeIcon});draw()}).catch(()=>{});
 </script>
 </body>
 </html>
