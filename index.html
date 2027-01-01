@@ -305,7 +305,7 @@ async function cloudGo(reg,email,p,say){
 const mark=v=>{if(user)sessionStorage.setItem("vt_view",v)};
 function go(v){const [p,a,b]=(v||"").split(":");
  if(p==="val")signIn(true);else if(p==="dash"){game="v";dash()}else if(p==="vauc")vauction();else if(p==="bgmi")bgmi();else if(p==="blist")blist();
- else if(p==="bview"&&data.bgmi?.[a]){game="b";bview(+a)}else if(p==="bauc")vauction("b");else if(p==="bauc-legacy"){game="b";auction()}
+ else if(p==="bview"&&data.bgmi?.[a]){game="b";bview(+a)}else if(p==="bposter"&&data.bgmi?.[a]){game="b";bposter(+a)}else if(p==="bauc")vauction("b");else if(p==="bauc-legacy"){game="b";auction()}
  else if((p==="t"||p==="play")&&data.list[a]){game="v";t=data.list[a];activeMaps=[...t.maps];bracket();if(p==="play"&&t.slots&&graph(t).M[b])play(b)}
  else signIn()}
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
@@ -370,24 +370,93 @@ function bgmi(){signIn(true);game="b";mark("bgmi");window.onart=null;document.bo
 function bshow(title,html){show('<div class="topbar"><button id="games">← BGMI HOME</button><button id="prof">👤 PROFILE</button></div>'+html);
  shell.querySelector("h1").textContent=title;shell.prepend(shell.querySelector(".topbar"));document.body.classList.add("bgmibg");on("games",goHub);on("prof",profile)}
 function blist(){game="b";mark("blist");const L=data.bgmi||(data.bgmi=[]);
- bshow("BGMI",`<div class="panel"><h2>New tournament</h2><input id="bn" maxlength="40" placeholder="Tournament name"><p class="muted">Team names, one per line (2 to 16)</p><textarea id="bt" rows="6"></textarea><p class="err" id="err" role="alert"></p><button id="new">START NEW TOURNAMENT</button></div><div class="panel"><h2>Your tournaments</h2>${L.map((x,i)=>`<div class="row"><b>${esc(x.name)}</b><span><button data-open="${i}">OPEN</button><button data-del="${i}">DELETE</button></span></div>`).join("")||'<p class="muted">No BGMI tournaments yet.</p>'}</div>`);
- on("new",()=>{const name=tidy($("bn").value,40),teams=$("bt").value.split("\n").map(x=>tidy(x,24)).filter(Boolean);
+ bshow("BGMI",`<div class="panel"><h2>New tournament</h2><input id="bn" maxlength="40" placeholder="Tournament name">${tLogoField("")}<p class="muted">Team names, one per line (2 to 16)</p><textarea id="bt" rows="6"></textarea><p class="err" id="err" role="alert"></p><button id="new">START NEW TOURNAMENT</button></div><div class="panel"><h2>Your tournaments</h2>${L.map((x,i)=>`<div class="row"><b>${esc(x.name)}</b><span><button data-open="${i}">OPEN</button><button data-del="${i}">DELETE</button></span></div>`).join("")||'<p class="muted">No BGMI tournaments yet.</p>'}</div>`);
+ const brand=bindTLogo("");
+ on("new",()=>{if(brand.pending())return $("err").textContent="Wait for your tournament logo to finish loading.";const name=tidy($("bn").value,40),teams=$("bt").value.split("\n").map(x=>tidy(x,24)).filter(Boolean);
   if(!name)return $("err").textContent="Give your tournament a name.";
   if(teams.length<2||teams.length>16||new Set(teams.map(x=>x.toLowerCase())).size<teams.length)return $("err").textContent="Enter 2 to 16 different team names.";
-  L.unshift({name,teams,matches:[]});save();bview(0)});
+  L.unshift({name,teams,matches:[],logo:brand.value()});save();bview(0)});
  each("open",i=>bview(+i));
  shell.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="TAP AGAIN TO DELETE";setTimeout(()=>{delete b.dataset.sure;b.textContent="DELETE"},4000);return}L.splice(+b.dataset.del,1);save();blist()})}
-function bview(n){mark("bview:"+n);const x=data.bgmi[n],N=x.teams.length;
- const rows=x.teams.map((name,i)=>{const o={name,w:0,pp:0,k:0,last:99};x.matches.forEach(m=>{const [pl,k]=m.r[i];o.w+=pl===1;o.pp+=PP[pl-1]||0;o.k+=k;o.last=pl});return o})
+function bStandings(x){
+ return x.teams.map((name,i)=>{const logo=okLogo(x.rosters?.find(r=>r.name===name)?.logo),o={name,logo,w:0,pp:0,k:0,last:99};x.matches.forEach(m=>{const [pl,k]=m.r[i];o.w+=pl===1;o.pp+=PP[pl-1]||0;o.k+=k;o.last=pl});return o})
   .sort((a,b)=>(b.pp+b.k)-(a.pp+a.k)||b.w-a.w||b.pp-a.pp||b.k-a.k||a.last-b.last);
- bshow(x.name,`<div class="panel"><h2>Points table</h2><div class="pts"><table><tr><th>#</th><th>Team</th><th>WWCD</th><th>Place</th><th>Finishes</th><th>Total</th></tr>${rows.map((o,i)=>`<tr><td>${i+1}</td><td>${esc(o.name)}</td><td>${o.w}</td><td>${o.pp}</td><td>${o.k}</td><td><b>${o.pp+o.k}</b></td></tr>`).join("")}</table></div><p class="muted">Matches played: ${x.matches.map(m=>m.map).join(", ")||"none"}</p></div>
+}
+function bview(n){game="b";t=null;mark("bview:"+n);const x=data.bgmi[n],N=x.teams.length,rows=bStandings(x);
+ bshow(x.name,`<div class="panel standings-panel"><div class="standings-head"><h2>Points table</h2><button id="bposter">INSTAGRAM POST / PNG</button></div>${tLogoField(x.logo)}<div class="pts"><table><tr><th>#</th><th>Team</th><th>WWCD</th><th>Place</th><th>Finishes</th><th>Total</th></tr>${rows.map((o,i)=>`<tr><td>${i+1}</td><td><span class="standings-team">${o.logo?img(o.logo):""}<span>${esc(o.name)}</span></span></td><td>${o.w}</td><td>${o.pp}</td><td>${o.k}</td><td><b>${o.pp+o.k}</b></td></tr>`).join("")}</table></div><p class="muted">Matches played: ${x.matches.map(m=>m.map).join(", ")||"none"}</p></div>
  ${x.rosters?.length?`<div class="panel"><h2>Auction squads</h2><div class="cards">${x.rosters.map(r=>`<article>${img(r.logo)}<h3>${esc(r.name)}</h3>${r.coach?`<p>Coach: ${esc(r.coach)}</p>`:""}${r.players.map(p=>`<p><b>${esc(p.ign)}</b>${p.role?" · "+esc(p.role):""}${p.igl?" · IGL":""} · ${p.price} pts</p>`).join("")||'<p class="muted">No players drafted.</p>'}</article>`).join("")}</div></div>`:""}
  <div class="panel"><h2>Match ${x.matches.length+1}</h2><select id="bm">${BMAPS.map(m=>`<option>${m}</option>`).join("")}</select>${x.teams.map((name,i)=>`<div class="res"><span>${esc(name)}</span><input class="pl_" type="number" min="1" max="${N}" placeholder="Place" aria-label="Placement for ${esc(name)}"><input class="kl" type="number" min="0" placeholder="Finishes" aria-label="Finishes for ${esc(name)}"></div>`).join("")}<p class="err" id="err" role="alert"></p><div class="tools"><button id="save">SAVE MATCH</button><button id="undo" ${x.matches.length?"":"disabled"}>UNDO LAST MATCH</button><button id="home">ALL TOURNAMENTS</button></div></div>`);
+ bindTLogo(x.logo,v=>{x.logo=v;save()});on("bposter",()=>bposter(n));
  on("save",()=>{const pl=[...shell.querySelectorAll(".pl_")].map(e=>+e.value),kl=[...shell.querySelectorAll(".kl")].map(e=>+e.value);
   if(new Set(pl).size<N||pl.some(v=>!Number.isInteger(v)||v<1||v>N))return $("err").textContent=`Give each team a different placement from 1 to ${N}.`;
   if(kl.some(v=>!Number.isInteger(v)||v<0))return $("err").textContent="Finishes must be 0 or more.";
   x.matches.push({map:$("bm").value,r:pl.map((v,i)=>[v,kl[i]])});save();bview(n)});
  on("undo",()=>{x.matches.pop();save();bview(n)});on("home",blist)}
+// A 4:5, 1080x1350 locally rendered standings card. No external canvas dependencies.
+const STANDINGS_POST_SIZE={width:1080,height:1350};
+function posterImage(src){return new Promise(resolve=>{if(!okLogo(src))return resolve(null);
+ const im=new Image();let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);resolve(v)};
+ const timer=setTimeout(()=>finish(null),2500);im.onload=()=>finish(im);im.onerror=()=>finish(null);im.src=src})}
+function posterLogo(g,image,x,y,w,h){if(!image)return;const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;if(!iw||!ih)return;
+ const scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;g.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+function posterText(g,str,x,y,max,size,color="#f4f6f2",weight=700,align="left"){
+ const text=String(str??"");let n=size;g.fillStyle=color;g.textAlign=align;g.textBaseline="middle";g.font=`${weight} ${n}px Arial, sans-serif`;
+ while(n>16&&g.measureText(text).width>max){n-=1;g.font=`${weight} ${n}px Arial, sans-serif`}
+ g.fillText(text,x,y,max);
+}
+function paintStandingsPoster(canvas,x,rows,images){
+ const {width:W,height:H}=STANDINGS_POST_SIZE;canvas.width=W;canvas.height=H;
+ const g=canvas.getContext("2d");if(!g)throw Error("Image export is not supported on this device.");
+ const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ const line=(x,y,w,c)=>rect(x,y,w,1,c);
+ const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#1b251f");bg.addColorStop(.43,"#111814");bg.addColorStop(1,"#0a100e");
+ rect(0,0,W,H,bg);rect(0,0,12,H,"#edb849");rect(12,0,1068,8,"#edb849");
+ const hero=images[0],titleX=hero?206:52,titleW=hero?822:976;
+ if(hero){rect(52,45,128,128,"#252d26");posterLogo(g,hero,60,53,112,112)}
+ posterText(g,"BGMI  /  POINTS TABLE",titleX,62,titleW,27,"#edb849",700);
+ posterText(g,x.name,titleX,114,titleW,59,"#f5f6f3",800);
+ const m=x.matches.length;
+ posterText(g,`${m} MATCH${m===1?"":"ES"} PLAYED   •   ${rows.length} TEAMS`,titleX,168,titleW,24,"#c0c9be",600);
+ line(52,204,976,"#59644c");
+ const n=Math.max(1,rows.length),rowH=Math.max(50,Math.min(180,Math.floor(938/n))),bodyH=n*rowH;
+ // Keep shorter tables centred on the portrait; all 16 teams fit without scrolling.
+ const top=244+Math.floor(Math.max(0,938-bodyH)/2),header=52,bodyTop=top+header;
+ rect(52,top,976,header,"#364038");
+ rect(52,top,5,header,"#edb849");
+ const cols=[["#",80,50],["TEAM",150,360],["WWCD",590,100],["PLACE",717,110],["FINISH",844,110],["TOTAL",970,108]];
+ cols.forEach(([s,px,w],i)=>posterText(g,s,px,top+header/2,w,22,i===5?"#edb849":"#d2d9cf",700,i===1?"left":"center"));
+ rows.forEach((r,i)=>{
+  const y=bodyTop+i*rowH,cy=y+rowH/2,isLeader=i===0&&m>0;
+  rect(52,y,976,rowH-3,isLeader?"#3b4028":i%2?"#19221d":"#222c24");
+  rect(52,y,5,rowH-3,isLeader?"#edb849":"#515b4d");
+  rect(913,y,115,rowH-3,isLeader?"#e7b64e":"#303b2c");
+  posterText(g,i+1,80,cy,51,Math.min(37,rowH*.57),isLeader?"#ffe3a0":"#aab7aa",800,"center");
+  const tile=Math.min(54,rowH-12),tx=126,ty=cy-tile/2,logo=images[i+1];
+  rect(tx,ty,tile,tile,isLeader?"#565b37":"#344037");
+  if(logo)posterLogo(g,logo,tx+2,ty+2,tile-4,tile-4);
+  else posterText(g,(r.name.trim().slice(0,2)||"—").toUpperCase(),tx+tile/2,cy,tile-8,Math.min(24,tile*.47),"#dce4d7",800,"center");
+  const nameX=tx+tile+15;
+  posterText(g,r.name,nameX,cy,525-nameX,Math.min(32,rowH*.56),"#f5f7f2",700);
+  [r.w,r.pp,r.k].forEach((v,j)=>posterText(g,v,[590,717,844][j],cy,110,Math.min(34,rowH*.58),"#e0e7dc",700,"center"));
+  posterText(g,r.pp+r.k,970,cy,104,Math.min(41,rowH*.69),isLeader?"#182019":"#f4d282",800,"center");
+ });
+ line(52,1262,976,"#59644c");
+ posterText(g,"PLACEMENT POINTS + FINISH POINTS = TOTAL",52,1302,976,23,"#c3cfc0",700);
+ return canvas;
+}
+async function bposter(n){game="b";t=null;mark("bposter:"+n);const x=data.bgmi[n],rows=bStandings(x);
+ bshow(x.name,`<div class="panel poster-panel"><div class="standings-head"><h2>Instagram standings</h2><button id="backStandings">BACK TO POINTS TABLE</button></div><p class="muted">1080 × 1350 PNG · 4:5 portrait · Includes all ${rows.length} teams.</p><div class="tools poster-tools"><button id="downloadStandings" disabled>DOWNLOAD PNG</button><button id="fullscreenStandings" disabled>FULL SCREEN</button></div><p id="posterStatus" class="muted" role="status">Preparing image…</p><div class="poster-frame"><canvas id="standingsCanvas" role="img" aria-label="${esc(x.name)} standings after ${x.matches.length} matches" width="1080" height="1350"></canvas></div></div>`);
+ const canvas=$("standingsCanvas"),download=$("downloadStandings"),full=$("fullscreenStandings"),status=$("posterStatus");
+ toTop();on("backStandings",()=>{bview(n);toTop()});if(!canvas.requestFullscreen)full.hidden=true;
+ try{
+  const images=await Promise.all([x.logo,...rows.map(r=>r.logo)].map(posterImage));if(!canvas.isConnected)return;
+  paintStandingsPoster(canvas,x,rows,images);status.textContent="Ready to share. Download the PNG or take a screenshot.";download.disabled=false;full.disabled=false;
+  on("fullscreenStandings",()=>{try{canvas.requestFullscreen()?.catch(()=>{status.textContent="Full screen unavailable. Download the PNG instead."})}catch(e){status.textContent="Full screen unavailable. Download the PNG instead."}});
+  on("downloadStandings",()=>{download.disabled=true;canvas.toBlob(blob=>{download.disabled=false;if(!blob){status.textContent="Could not save the image. Try a screenshot instead.";return}
+   const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=(x.name.replace(/[^\p{L}\p{N}_-]+/gu,"-").replace(/^-|-$/g,"")||"BGMI")+"-standings-"+x.matches.length+"-matches.png";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent="PNG export started.";
+  },"image/png")});
+ }catch(e){if(canvas.isConnected)status.textContent=e.message||"Could not render the standings image."}
+}
 async function signOut(){if(!await sure("Do you want to sign out?"))return;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");sessionStorage.removeItem("vt_view");user=data=null;closeEditor();signIn()}
 function profile(){
  const f=data.profile||{},done=data.list.filter(x=>champion(x)!==null).length,pass=fb&&fb.auth.currentUser?.providerData.some(x=>x.providerId==="password");
@@ -460,7 +529,7 @@ function auction(){t=null;if(game==="b")mark("bauc-legacy");const key=game==="b"
  else if(a.unsold.length)on("again",()=>{a.q=a.unsold;a.unsold=[];redo()})}
 
 function setup(){
- const d={name:"",count:8,must:false,teams:[]};
+ const d={name:"",count:8,must:false,teams:[],logo:""};
  const q=s=>shell.querySelector(s),all=s=>[...shell.querySelectorAll(s)];
  const clean=v=>v.replace(/[<>&]/g,"").trim();
  function frame(step,pct,title,body,next){
@@ -469,10 +538,10 @@ function setup(){
  const err=m=>$("err").textContent=m;
  const enterKey=()=>all(".wz input").forEach(x=>x.onkeydown=e=>{if(e.key==="Enter")$("nx").click()});
  function nameStep(){
-  frame("STEP 1 OF 4",10,"Name your tournament",`<input id="tn" class="big" maxlength="40" placeholder="e.g. SOA ITER VERSE"><p class="muted">Tournament level</p><select id="lvl" class="big">${Object.entries(LEVELS).map(([k,v])=>`<option value="${k}" ${k===(d.level||"open")?"selected":""}>${v}</option>`).join("")}</select>`,"NEXT");
-  $("tn").value=d.name;$("tn").focus();enterKey();
+  frame("STEP 1 OF 4",10,"Name your tournament",`<input id="tn" class="big" maxlength="40" placeholder="e.g. SOA ITER VERSE">${tLogoField(d.logo)}<p class="muted">Tournament level</p><select id="lvl" class="big">${Object.entries(LEVELS).map(([k,v])=>`<option value="${k}" ${k===(d.level||"open")?"selected":""}>${v}</option>`).join("")}</select>`,"NEXT");
+  $("tn").value=d.name;$("tn").focus();enterKey();const brand=bindTLogo(d.logo,v=>d.logo=v);
   on("bk",async()=>{if(!$("tn").value.trim()||await sure("Discard this tournament setup?"))dash()});
-  on("nx",()=>{d.name=clean($("tn").value);d.level=$("lvl").value;LV=d.level;d.name?countStep():err("Give your tournament a name.")})}
+  on("nx",()=>{if(brand.pending())return err("Wait for your tournament logo to finish loading.");d.name=clean($("tn").value);d.level=$("lvl").value;LV=d.level;d.name?countStep():err("Give your tournament a name.")})}
  function countStep(){
   frame("STEP 2 OF 4",22,"How many teams?",`<div class="picks">${[2,4,8,16,32].map(n=>`<button data-n="${n}">${n}</button>`).join("")}</div><input id="cnt" class="big" type="number" min="2" max="32"><p class="muted">How will teams be added?</p><label class="sw"><input type="radio" name="how" id="manual" ${d.link?"":"checked"}><span><b>I will enter them myself</b></span></label><label class="sw"><input type="radio" name="how" id="link" ${d.link?"checked":""}><span><b>Owners or coaches join by link</b><br>You approve each team.</span></label><label class="sw"><input id="must" type="checkbox" ${d.must?"checked":""}><span><b>Make player details compulsory</b><br>Every team needs 5 players with name and in-game name.</span></label>`,"NEXT");
   $("cnt").value=d.count;enterKey();if(extra().length){$("must").checked=true;$("must").disabled=true}
@@ -506,7 +575,7 @@ function setup(){
    const teams=list.map(x=>{const roster=x.roster.filter(p=>p.n||p.g);const coach=x.coach||{};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
    let size=2;while(size<teams.length)size*=2;
    let n=0;const byes=size-teams.length,slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<byes?null:n++);
-   t={name:d.name,teams,slots,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();bracket()})}
+   t={name:d.name,logo:d.logo||"",teams,slots,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();bracket()})}
  nameStep()}
 
 // team invite links
@@ -527,6 +596,35 @@ let esub=null;
 const tidy=(v,n=30)=>String(v||"").replace(/[<>&]/g,"").trim().slice(0,n);
 const plRows=()=>[0,1,2,3,4,5,6].map(j=>`<div class="pl"><b>${j+1}</b><input class="rn" maxlength="30" placeholder="Player name${j>4?" (substitute)":""}"><input class="ig" maxlength="24" placeholder="In-game name, e.g. ikarix#9320">${xIn({})}</div>`).join("");
 const okLogo=v=>typeof v==="string"&&v.length<30000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:"";
+// Tournament branding is stored in the organiser's existing tournament record.
+function tLogoField(v=""){const src=okLogo(v);return `<div class="tlogo-field"><div class="tlogo-preview-box" ${src?"":"hidden"} id="tlogoBox"><img id="tlogoPreview" alt="Tournament logo" ${src?`src="${src}"`:""}></div><div class="tlogo-actions"><div class="tlogo-label">Tournament logo</div><div class="tlogo-controls"><label class="tlogo-pick" for="tlogo" id="tlogoLabel">${src?"CHANGE LOGO":"ADD LOGO"}</label><input id="tlogo" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose tournament logo"><button id="tlogoClear" type="button" class="tlogo-remove" ${src?"":"hidden"}>REMOVE</button></div><span id="tlogoStatus" class="muted" role="status">${src?"":"Optional · PNG, JPG or WebP"}</span></div></div>`}
+function compressTournamentLogo(file){return new Promise((resolve,reject)=>{
+ if(!file||file.size>15*1024*1024||!/^image\/(png|jpeg|webp)$/.test(file.type))return reject(new Error("Use a PNG, JPG or WebP image under 15 MB."));
+ const image=new Image(),url=URL.createObjectURL(file);
+ const finish=(err,value)=>{URL.revokeObjectURL(url);err?reject(err):resolve(value)};
+ image.onerror=()=>finish(new Error("Could not read that image."));
+ image.onload=()=>{try{
+  const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;if(!w||!h)throw Error("Empty image.");
+  const c=document.createElement("canvas");for(const max of [384,320,256,192,128,96]){
+   const k=Math.min(1,max/Math.max(w,h));c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+   const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);g.drawImage(image,0,0,c.width,c.height);
+   for(const q of [.88,.78,.65,.5]){const v=okLogo(c.toDataURL("image/webp",q));if(v)return finish(null,v)}
+   const png=okLogo(c.toDataURL("image/png"));if(png)return finish(null,png);
+  }throw Error("This logo could not be compressed. Try a simpler image.");
+ }catch(e){finish(e)}};
+ image.src=url;
+})}
+function bindTLogo(initial,onChange=()=>{}){let value=okLogo(initial),loading=false,rev=0;
+ const input=$("tlogo"),preview=$("tlogoPreview"),box=$("tlogoBox"),clear=$("tlogoClear"),label=$("tlogoLabel"),status=$("tlogoStatus");
+ if(!input)return {value:()=>value,pending:()=>false};
+ const sync=()=>{if(value)preview.src=value;else preview.removeAttribute("src");box.hidden=!value;clear.hidden=!value;label.textContent=value?"CHANGE LOGO":"ADD LOGO"};
+ input.onchange=async()=>{const file=input.files?.[0];if(!file)return;const gen=++rev;loading=true;status.textContent="Preparing logo…";
+  try{const next=await compressTournamentLogo(file);if(gen!==rev||!input.isConnected)return;value=next;sync();onChange(value);status.textContent="Logo ready."}
+  catch(e){if(gen===rev&&input.isConnected)status.textContent=e.message||"Could not use that image."}
+  finally{if(gen===rev){loading=false;input.value=""}}};
+ clear.onclick=()=>{rev++;loading=false;input.value="";value="";sync();onChange(value);status.textContent="Logo removed."};
+ return {value:()=>value,pending:()=>loading};
+}
 const logoField=(v="")=>`<p class="muted">Team logo (optional)</p><div class="logorow"><img id="logoview" alt="Team logo preview" ${okLogo(v)?`src="${v}"`:""}><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></div>`;
 const getLogo=()=>okLogo($("logoview").getAttribute("src"));
 shell.addEventListener("change",e=>{if(e.target.id!=="logo"||!e.target.files[0])return;const img=new Image(),url=URL.createObjectURL(e.target.files[0]);
@@ -545,14 +643,14 @@ async function openLink(d){
  if(!fb)return alert("Invite links work only on the live website.");
  try{const r=fb.db.collection("invites").doc();
   await r.set({owner:fb.auth.currentUser.uid,name:d.name,must:d.must,level:d.level,open:true});
-  t={name:d.name,teams:[],count:d.count,slots:null,invite:r.id,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();lobby()}
+  t={name:d.name,logo:d.logo||"",teams:[],count:d.count,slots:null,invite:r.id,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();lobby()}
  catch(e){alert("Could not create the link. Publish the new Firestore rules first. "+e.message)}}
 function lobby(){mark("t:"+data.list.indexOf(t));LV=t.level||"open";
  const link=location.origin+location.pathname+"?join="+t.invite,full=t.teams.length>=t.count;
- show(`<div class="panel"><button id="home">DASHBOARD</button><h2>Team invite link</h2><input id="lnk" readonly value="${esc(link)}"><button id="copy">COPY TEAM INVITE LINK</button><p class="muted">Send it to team owners or coaches. Player details are ${t.mustPlayers?"compulsory":"optional"}.</p></div>
+ show(`<div class="panel">${tLogoField(t.logo)}<button id="home">DASHBOARD</button><h2>Team invite link</h2><input id="lnk" readonly value="${esc(link)}"><button id="copy">COPY TEAM INVITE LINK</button><p class="muted">Send it to team owners or coaches. Player details are ${t.mustPlayers?"compulsory":"optional"}.</p></div>
  <div class="panel"><h2>Waiting for approval</h2><div id="pend"><p class="muted">Loading…</p></div></div>
  <div class="panel"><h2>Accepted ${t.teams.length}/${t.count}</h2>${t.teams.map((x,i)=>`<div class="row"><span><b>${esc(x.name)}</b><br><small>${esc(x.players||"No player details")}</small></span><button data-rm="${i}">REMOVE</button></div>`).join("")}<button id="own" ${full?"hidden":""}>+ ADD TEAM MYSELF</button><div id="ownf"></div><button id="start">CLOSE REGISTRATION &amp; SET BRACKET</button></div>`);
- const cur=t;
+ const cur=t;bindTLogo(cur.logo,v=>{cur.logo=v;save()});
  const add=x=>{if(cur.teams.length>=cur.count)return alert("All team slots are filled.");if(cur.teams.some(y=>y.name.toLowerCase()===x.name.toLowerCase()))return alert("A team with that name is already in.");cur.teams.push(x);save();return true};
  on("home",dash);
  on("copy",()=>navigator.clipboard.writeText(link).then(()=>$("copy").textContent="LINK COPIED").catch(()=>$("lnk").select()));
@@ -791,14 +889,14 @@ function bracket(){if(!t.slots)return lobby();
   return `<div class="mc">${side(a)}${side(b)}${real&&!done?`<div class="acts"><button data-play="${id}">${t.m[id]?"CONTINUE VETO":"VETO"}</button>${w!==undefined?`<button data-undo="${id}">UNDO</button>`:"<small>Tap a team to mark the winner</small>"}</div>`:""}${t.res?.[id]?.length?`<div class="ms-list">${t.res[id].map(([m,x,y])=>`<span>${esc(m)} ${x}-${y}</span>`).join("")}</div>`:""}${t.m[id]?`<details><summary>Veto log</summary><div class="feed">${t.m[id].feed}</div></details>`:""}</div>`};
  const tree=(title,cols,names)=>`<h2 class="bt">${title}</h2><div class="tree">${cols.map((c,r)=>`<div class="col"><h3>${names(r,cols.length)}</h3><div class="ms">${c.map(card).join("")}</div></div>`).join("")}</div>`;
  const champ=champion(t);
- let h=`<div class="tools"><button id="home">DASHBOARD</button>${done?"":'<button id="pool">EDIT MAP POOL</button>'}<span class="muted">Maps: ${t.maps.join(", ")}</span></div>`;
+ let h=`<div class="tbrand-bracket">${tLogoField(t.logo)}</div><div class="tools"><button id="home">DASHBOARD</button>${done?"":'<button id="pool">EDIT MAP POOL</button>'}<span class="muted">Maps: ${t.maps.join(", ")}</span></div>`;
  if(champ!==null)h+=`<div class="champ">CHAMPION<b>${lg(champ)} ${nm(champ)}</b></div>`;
  if(!locked)h+=`<details class="panel" open><summary>SET UP THE BRACKET</summary><div class="tools"><button data-fmt="single" class="${dbl?"":"on"}">NORMAL (SINGLE ELIMINATION)</button><button data-fmt="double" class="${dbl?"on":""}" ${t.slots.length<4?"disabled":""}>VCT STYLE (UPPER + LOWER)</button></div>
  <h3>Seeding</h3><div class="seeds">${t.seeds.map((i,s)=>`<div><i>${s+1}</i>${lg(i)}<span>${nm(i)}</span><button data-up="${s}" aria-label="Move up" ${s?"":"disabled"}>▲</button></div>`).join("")}</div><button id="rand">SHUFFLE SEEDS</button>
  <h3>Or pick first-round matches yourself</h3><div class="seeds">${t.slots.map((v,i)=>v===null?"":`<label>Match ${(i>>1)+1}<select data-slot="${i}">${t.teams.map((x,j)=>`<option value="${j}" ${j===v?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`).join("")}</div><p class="muted">Locks once a match starts.</p></details>`;
  const final=(p)=>(r,n)=>r===n-1?p+"FINAL":r===n-2?p+"SEMIFINALS":p+"ROUND "+(r+1);
  h+=dbl?tree("UPPER BRACKET",G.win,final("UPPER "))+tree("LOWER BRACKET",G.low,(r,n)=>r===n-1?"LOWER FINAL":"LOWER ROUND "+(r+1))+tree("GRAND FINAL",[G.gf],()=>""):tree("BRACKET",G.win,final(""));
- show(h);
+ show(h);const branded=t;bindTLogo(branded.logo,v=>{branded.logo=v;save()});
  on("home",dash);if(!done)on("pool",()=>$("admin").click());
  const redo=()=>{save();bracket()};
  each("fmt",f=>{t.fmt=f;redo()});
@@ -1019,3 +1117,31 @@ body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https:/
 <style>#series{margin-top:14px}.sr{display:grid;grid-template-columns:1fr 130px 130px 1fr;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid #ffffff1c}.sr span{color:#35e58b;font-weight:700;font-size:13px}.srmsg{color:#f4c75b;font-weight:700;min-height:20px}
 .sc{margin-left:auto;font:700 22px Teko,Impact,sans-serif}.ms-list{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 10px;font-size:12px;color:#aab3c3}@media(max-width:700px){.sr{grid-template-columns:1fr 1fr}.sr>b,.sr>span{grid-column:1/-1}}</style>
 <style>.pcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;text-align:left;padding:12px 0}.pimg{width:140px;height:140px;object-fit:cover;border-radius:12px}.pimg:not([src]),#phv:not([src]){display:none}.pcard h2{margin:0}.lot .pcard{justify-content:center}</style>
+
+<style>
+#shell .tlogo-field{display:flex;gap:14px;align-items:center;padding:12px 0;margin:4px 0 14px;border-bottom:1px solid #ffffff22;text-align:left}
+#shell .tlogo-preview-box{flex:none;width:80px;height:80px;display:grid;place-items:center;border-radius:9px;border:1px solid #ffffff30;background:#111a23;padding:5px}
+#shell .tlogo-preview-box img{max-width:100%;max-height:100%;object-fit:contain}
+#shell .tlogo-actions{flex:1;min-width:0}#shell .tlogo-label{font-size:14px;letter-spacing:.03em;font-weight:700;margin-bottom:5px;color:#e3e8e2}
+#shell .tlogo-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#shell .tlogo-controls label.tlogo-pick{display:inline-flex;align-items:center;cursor:pointer;margin:0;padding:9px 13px;font:700 12px Arial,sans-serif;letter-spacing:.05em;color:#f1f5ef;background:#26342c;border:1px solid #687563;border-radius:7px}
+#shell .tlogo-controls input#tlogo{position:absolute;opacity:0;width:1px;height:1px;padding:0;margin:0;overflow:hidden}
+#shell .tlogo-controls:focus-within label.tlogo-pick{outline:2px solid #edb849;outline-offset:3px}
+#shell .tlogo-controls button.tlogo-remove{padding:8px 12px;font-size:12px;letter-spacing:0}
+#shell .tlogo-actions .muted{display:block;font-size:12px;margin-top:5px}
+#shell .standings-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#shell .standings-head h2{margin:0}
+#shell .standings-panel .pts table{min-width:530px;border-spacing:0 4px;border-collapse:separate;font-size:15px;font-variant-numeric:tabular-nums}
+#shell .standings-panel .pts th{background:#29352e;color:#d1d8cc;font-size:12px;text-transform:uppercase}
+#shell .standings-panel .pts td{background:#1b2521;border-bottom:1px solid #ffffff12}
+#shell .standings-panel .pts tr:nth-child(even) td{background:#222e26}
+#shell .standings-panel .pts th:last-child,#shell .standings-panel .pts td:last-child{color:#f4c75b;text-align:right;font-weight:700}
+#shell .standings-panel .standings-team{display:flex;align-items:center;gap:8px;min-width:110px;overflow-wrap:anywhere}
+#shell .standings-panel .standings-team img{width:32px;height:32px;object-fit:contain}
+#shell .standings-panel #bposter,#shell .poster-panel #downloadStandings{background:#dca842;color:#172019;border:1px solid #f5d17b;font-weight:800}
+#shell .poster-frame{max-width:780px;margin:14px auto 0;border:1px solid #5c694e;background:#111814;overflow:hidden}
+#shell canvas#standingsCanvas{width:100%;height:auto;display:block;aspect-ratio:4/5}
+#shell canvas#standingsCanvas:fullscreen{width:100%;height:100%;object-fit:contain;background:#0a100e}
+#shell .tbrand-bracket{max-width:600px;margin:0 auto 12px}
+@media(max-width:600px){#shell .tlogo-preview-box{width:60px;height:60px}#shell .tlogo-controls label.tlogo-pick,#shell .tlogo-controls button.tlogo-remove{padding:8px;font-size:11px}#shell .standings-head h2{font-size:28px}#shell .poster-panel{padding:12px}}
+</style>
