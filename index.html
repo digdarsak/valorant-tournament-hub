@@ -592,16 +592,17 @@ function bracket(){if(!t.slots)return lobby();
  const G=graph(t),done=champion(t)!==null,locked=Object.keys(t.w).length||Object.keys(t.m).length,dbl=t.fmt==="double";
  if(!t.seeds||t.seeds.length!==t.teams.length)t.seeds=t.teams.map((_,i)=>i);
  const nm=i=>i===null?"BYE":i===undefined?"TBD":esc(t.teams[i].name);
+ const lg=i=>{if(i==null)return'<em class="tl none"></em>';const v=okLogo(t.teams[i].logo);return v?`<img class="tl" src="${v}" alt="">`:`<em class="tl">${esc(t.teams[i].name.slice(0,2))}</em>`};
  const card=id=>{const m=G.M[id],a=val(t,G,m.a),b=val(t,G,m.b),w=winOf(t,G,id),real=a!=null&&b!=null;
-  const side=i=>{const cls="side"+(w!=null&&w===i?" won":w!=null?" out":""),txt=`<i>${i==null?"":t.seeds.indexOf(i)+1}</i><span>${nm(i)}</span>`;
+  const side=i=>{const cls="side"+(w!=null&&w===i?" won":w!=null?" out":""),txt=`<i>${i==null?"":t.seeds.indexOf(i)+1}</i>${lg(i)}<span>${nm(i)}</span>`;
    return real&&w===undefined&&!done?`<button class="${cls}" data-won="${id}:${i}">${txt}</button>`:`<div class="${cls}">${txt}</div>`};
   return `<div class="mc">${side(a)}${side(b)}${real&&!done?`<div class="acts"><button data-play="${id}">${t.m[id]?"CONTINUE VETO":"VETO"}</button>${w!==undefined?`<button data-undo="${id}">UNDO</button>`:"<small>Tap a team to mark the winner</small>"}</div>`:""}${t.m[id]?`<details><summary>Veto log</summary><div class="feed">${t.m[id].feed}</div></details>`:""}</div>`};
  const tree=(title,cols,names)=>`<h2 class="bt">${title}</h2><div class="tree">${cols.map((c,r)=>`<div class="col"><h3>${names(r,cols.length)}</h3><div class="ms">${c.map(card).join("")}</div></div>`).join("")}</div>`;
  const champ=champion(t);
  let h=`<div class="tools"><button id="home">DASHBOARD</button>${done?"":'<button id="pool">EDIT MAP POOL</button>'}<span class="muted">Maps: ${t.maps.join(", ")}</span></div>`;
- if(champ!==null)h+=`<div class="champ">CHAMPION<b>${nm(champ)}</b></div>`;
+ if(champ!==null)h+=`<div class="champ">CHAMPION<b>${lg(champ)} ${nm(champ)}</b></div>`;
  if(!locked)h+=`<details class="panel" open><summary>SET UP THE BRACKET</summary><div class="tools"><button data-fmt="single" class="${dbl?"":"on"}">NORMAL (SINGLE ELIMINATION)</button><button data-fmt="double" class="${dbl?"on":""}" ${t.slots.length<4?"disabled":""}>VCT STYLE (UPPER + LOWER)</button></div>
- <h3>Seeding</h3><div class="seeds">${t.seeds.map((i,s)=>`<div><i>${s+1}</i><span>${nm(i)}</span><button data-up="${s}" aria-label="Move up" ${s?"":"disabled"}>▲</button></div>`).join("")}</div><button id="rand">SHUFFLE SEEDS</button>
+ <h3>Seeding</h3><div class="seeds">${t.seeds.map((i,s)=>`<div><i>${s+1}</i>${lg(i)}<span>${nm(i)}</span><button data-up="${s}" aria-label="Move up" ${s?"":"disabled"}>▲</button></div>`).join("")}</div><button id="rand">SHUFFLE SEEDS</button>
  <h3>Or pick first-round matches yourself</h3><div class="seeds">${t.slots.map((v,i)=>v===null?"":`<label>Match ${(i>>1)+1}<select data-slot="${i}">${t.teams.map((x,j)=>`<option value="${j}" ${j===v?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>`).join("")}</div><p class="muted">Locks once a match starts.</p></details>`;
  const final=(p)=>(r,n)=>r===n-1?p+"FINAL":r===n-2?p+"SEMIFINALS":p+"ROUND "+(r+1);
  h+=dbl?tree("UPPER BRACKET",G.win,final("UPPER "))+tree("LOWER BRACKET",G.low,(r,n)=>r===n-1?"LOWER FINAL":"LOWER ROUND "+(r+1))+tree("GRAND FINAL",[G.gf],()=>""):tree("BRACKET",G.win,final(""));
@@ -788,3 +789,5 @@ body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https:/
 .map .by{position:absolute;left:7px;bottom:7px;z-index:2;width:34px;height:34px;display:grid;place-items:center;object-fit:contain;filter:none;border-radius:7px;background:#0a0f17;border:2px solid #ff4655;font:700 13px Arial}
 .map.picked .by{border-color:#35e58b}.map img.by,.map:hover img.by{filter:none;transform:none}.map.has-by strong{left:50px}
 .sidecap{min-height:18px;margin-top:5px;font-size:11px;font-weight:700;text-align:center;text-transform:uppercase;color:#f4c75b;overflow-wrap:anywhere}</style>
+<style>.tl{width:30px;height:30px;flex:none;object-fit:contain;border-radius:5px;background:#0a0f17;display:inline-grid;place-items:center;font:700 12px Arial;font-style:normal;text-transform:uppercase;color:#fff;vertical-align:middle}
+.tl.none{opacity:.35;border:1px dashed #ffffff55}#shell .mc .side{min-height:48px}.mc .side span{font-weight:700;text-transform:uppercase}.champ .tl{width:72px;height:72px;font-size:26px}</style>
