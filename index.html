@@ -688,13 +688,30 @@ const SCSS=`#bs{--c:#ff4655;position:fixed;inset:0;z-index:50;overflow:hidden;di
 #bs .bs-team .t{font-size:4vh;margin-top:.4vh}#bs .bs-pips{display:flex;gap:.3vw;margin-top:.6vh}#bs .bs-pips i{flex:1;height:.8vh;background:#ffffff26}#bs .bs-pips i.f{background:#fff}
 #bs .bs-mid{grid-row:2;align-self:center;text-align:center;overflow:auto;max-height:100%}#bs .bs-mid h2{margin-bottom:3vh}
 #bs .bs-squads{display:flex;flex-wrap:wrap;gap:1vw;font-size:2vh}#bs .bs-squads>div{flex:1;min-width:16vw;background:#0b0714d9;padding:1.5vh}
-#bs.bs-new .bs-hero,#bs.bs-new .bs-info{animation:bsin .6s ease-out}#bs .bs-hit{animation:bspop .45s ease-out}
+#bs.bs-new .bs-hero,#bs.bs-new .bs-info{animation:bsin .25s ease-out}#bs .bs-hit{animation:bspop .45s ease-out}
 @keyframes bsin{from{opacity:0;transform:translateX(-4vw)}}@keyframes bspop{from{transform:scale(1.25)}}
+#bs{background:linear-gradient(125deg,color-mix(in srgb,var(--c) 30%,transparent) 0 18%,transparent 18% 62%,color-mix(in srgb,var(--c) 38%,transparent) 62% 74%,transparent 74%),radial-gradient(ellipse at 75% 35%,color-mix(in srgb,var(--c) 55%,#000),#030205 70%)}
+#bs header{border-bottom:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+#bs .bs-stage{grid-template-columns:22vw minmax(0,1fr) 30vw;gap:1.6vw}
+#bs .bs-card{position:relative;align-self:center;height:100%;max-height:60vh;min-height:0;border:.3vh solid var(--c);border-radius:1.6vh;overflow:hidden;box-shadow:0 0 3vh color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 16%,#06040a)}
+#bs .bs-card img{width:100%;height:100%;object-fit:cover}#bs .bs-no{position:absolute;left:0;top:0;padding:1vh 1vw;background:color-mix(in srgb,var(--c) 16%,#06040ae6);font-size:6vh;color:color-mix(in srgb,var(--c) 55%,#fff)}
+#bs .bs-state{position:absolute;left:1vw;bottom:1.5vh;background:#000000d9;border-radius:1vh;padding:1vh 1vw;font-size:2.2vh}
+#bs .bs-info{gap:1.8vh}#bs h2{font-size:min(10vh,5.5vw)}
+#bs .bs-box{background:color-mix(in srgb,var(--c) 16%,#06040ad9);border:1px solid color-mix(in srgb,var(--c) 47%,transparent);border-radius:1.2vh;padding:1.4vh 1vw}
+#bs .bs-agents{display:grid;grid-template-columns:repeat(3,1fr);gap:.8vw;text-align:center;font-size:2.2vh}#bs .bs-agents img{display:block;width:100%;height:9vh;object-fit:contain;background:color-mix(in srgb,var(--c) 20%,transparent);border-radius:1vh;margin-bottom:.6vh}
+#bs .bs-bids{display:grid;grid-template-columns:1fr 1.3fr;gap:1vw;text-align:center}#bs .bs-now{border:.3vh solid var(--c);box-shadow:0 0 3vh color-mix(in srgb,var(--c) 67%,transparent);background:color-mix(in srgb,var(--c) 42%,#06040a)}
+#bs .bs-price{font-size:min(9vh,5vw);color:#fff}#bs .bs-now .bs-price{color:color-mix(in srgb,var(--c) 55%,#fff)}
+#bs .bs-clock{display:flex;align-items:center;gap:1vw;font-size:2.4vh}#bs .bs-time{font-size:6vh}#bs .bs-clock .bs-bar{flex:1}
+#bs .bs-word{left:auto;right:0;top:12vh;font-size:12vh;color:var(--c);-webkit-text-stroke:0;opacity:1;transform:rotate(-9deg);text-shadow:0 0 3vh var(--c);z-index:1}
+#bs .bs-foot{display:grid;grid-template-columns:1fr minmax(0,2fr);gap:1.6vw}#bs .bs-foot .bs-log{font-size:2vh;padding:.4vh 0}
+#bs .bs-team{border:1px solid color-mix(in srgb,var(--c) 33%,transparent);border-radius:1.2vh;background:color-mix(in srgb,var(--c) 16%,#06040ad9)}#bs .bs-team.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 42%,#06040a)}#bs .bs-bar i{background:var(--c)}
+@media(max-width:900px){#bs .bs-foot{display:block}#bs .bs-card{height:45vh}}
 @media(max-width:900px){#bs{overflow:auto;display:block}#bs .bs-stage{grid-template-columns:1fr}#bs .bs-hero{height:45vh}#bs .bs-price{font-size:14vh}#bs h2{font-size:9vh}}
 @media(prefers-reduced-motion:reduce){#bs *{animation:none!important;transition:none!important}}`;
 function screenPage(id){apage("Auction screen");
  const st=document.createElement("style");st.textContent=SCSS;const el=document.createElement("div");el.id="bs";document.body.append(st,el);
  let A,p,seen="",left=0,AG={},RK={},shownP="",shownBid="";
+ const PL={},IMG={},warm=u=>{if(u&&!IMG[u]){IMG[u]=new Image();IMG[u].src=u}},warmArt=()=>Object.values(PL).forEach(x=>{const a=AG[akey(x.agents?.[0])];if(a){warm(a.fullPortrait);warm(a.displayIcon)}});
  const message=m=>el.innerHTML=`<div class="bs-mid"><h2>${m}</h2></div>`;message("Connecting to the auction");
  const rank=n=>{const u=RK[akey(n)+String(n).replace(/\D/g,"")];return `${u?`<img src="${u}" alt="">`:""}<b>${esc(n||"-")}</b>`};
  const teams=lead=>`<div class="bs-teams">${Object.entries(A.teams).map(([k,x])=>`<div class="bs-team${k===lead?" on":""}">${img(x.logo)}<b>${esc(x.name)}</b><div class="t">${x.left} pts</div><div class="bs-pips">${Array.from({length:A.squad},(_,i)=>`<i class="${i<x.squad.length?"f":""}"></i>`).join("")}</div></div>`).join("")}</div>`;
@@ -706,27 +723,27 @@ function screenPage(id){apage("Auction screen");
    el.style.setProperty("--c",AGENT_COL[akey(p.agents?.[0])]||"#ff4655");
    const bidKey=p.k+(lot?lot.bid:price||""),hit=bidKey!==shownBid?" bs-hit":"";shownBid=bidKey;
    el.classList.toggle("bs-new",p.k!==shownP);shownP=p.k;
-   const money=lot?`<div><small>${lot.by?"Current bid":"Base price"}</small><div class="t bs-price${hit}">${lot.by?lot.bid:A.base}</div></div>
-    <div class="t bs-lead">${lt?img(lt.logo)+esc(lt.name):"Waiting for the first bid"}</div>
-    <div class="t bs-time" id="scd">${lot.paused?"Paused":left+"s"}</div><div class="bs-bar"><i id="sbar" style="width:${Math.min(100,left/A.secs*100)}%"></i></div>
-    <div>${(lot.log||[]).map(b=>`<div class="bs-log"><span>${esc(A.teams[b.t]?.name)}</span><b>${b.a}</b></div>`).join("")}</div>`
-    :s?`<div class="t bs-stamp${hit}">Sold</div><div class="t bs-price">${price}</div><div class="t bs-lead">${img(s.logo)}${esc(s.name)}</div>`
-    :`<div class="t bs-stamp">${A.unsold.includes(p.k)?"Unsold":"Next up soon"}</div>`;
-   el.innerHTML=head+`<div class="bs-stage"><div class="bs-hero">${ag?`<div class="t bs-word">${esc(ag.displayName)}</div><img class="bs-art" src="${ag.fullPortrait}" alt="">`:""}${img(p.photo,"bs-photo")}</div>
-    <div class="bs-info"><div><h2>${esc(p.name)}</h2><div class="bs-sub">${p.no?`Player #${p.no}, `:""}${esc(p.ign)}, ${esc(p.role)}</div></div>
+   const n=p.no?`#${p.no}`:"",state=lot?"On the block":s?"Sold":A.unsold.includes(p.k)?"Unsold":"Next up soon";
+   const bids=`<div class="bs-bids"><div class="bs-box"><small>Base price</small><div class="t bs-price">${A.base}</div></div><div class="bs-box bs-now"><small>${s?"Sold for":lot?.by?"Current bid":"No bids yet"}</small><div class="t bs-price${hit}">${s?price:lot?.by?lot.bid:"-"}</div></div></div>`;
+   const under=lot?`<div class="bs-clock"><span>Ends in</span><div class="t bs-time" id="scd">${lot.paused?"Paused":left+"s"}</div><div class="bs-bar"><i id="sbar" style="width:${Math.min(100,left/A.secs*100)}%"></i></div></div><div class="t bs-lead">${lt?img(lt.logo)+esc(lt.name)+" leads":"Waiting for the first bid"}</div>`
+    :`<div class="t bs-lead">${s?img(s.logo)+"Sold to "+esc(s.name):state}</div>`;
+   el.innerHTML=head+`<div class="bs-stage"><div class="bs-card">${img(p.photo,"")}<div class="t bs-no">${n}</div><div class="bs-state">${state}</div></div>
+    <div class="bs-info"><div><h2>${esc(p.name)}</h2><div class="bs-sub">IGN: ${esc(p.ign)}, ${esc(p.role)}</div></div>
     <div class="bs-row"><div><small>Current rank</small>${rank(p.rank)}</div><div><small>Peak rank</small>${rank(p.peak)}</div></div>
-    <div class="bs-row">${(p.agents||[]).map((a,i)=>`<div><small>${i?"Also plays":"Best agent"}</small>${AG[akey(a)]?`<img src="${AG[akey(a)].displayIcon}" alt="">`:""}<b>${esc(a)}</b></div>`).join("")}</div></div>
-    <div class="bs-money">${money}</div></div>`+teams(lead)}
+    <div class="bs-box bs-agents">${(p.agents||[]).map(a=>`<div>${AG[akey(a)]?`<img src="${AG[akey(a)].displayIcon}" alt="">`:""}<b>${esc(a)}</b></div>`).join("")}</div>${bids}${under}</div>
+    <div class="bs-hero">${ag?`<div class="t bs-word">${esc(ag.displayName)}</div><img class="bs-art" src="${ag.fullPortrait}" alt="">`:""}</div></div>
+    <div class="bs-foot"><div class="bs-box"><b>Live bids</b>${(lot?.log||[]).slice(0,3).map(b=>`<div class="bs-log"><span>${esc(A.teams[b.t]?.name)}</span><b>${b.a}</b></div>`).join("")||"<small>No bids to show</small>"}</div>${teams(lead)}</div>`}
   const f=$("fs");if(f)f.onclick=()=>el.requestFullscreen?.()};
  document.addEventListener("fullscreenchange",draw);
  const api=u=>fetch("https://valorant-api.com/v1/"+u).then(r=>r.json()).then(j=>j.data);
- api("agents?isPlayableCharacter=true").then(d=>{d.forEach(a=>AG[akey(a.displayName)]=a);draw()}).catch(()=>{});
- api("competitivetiers").then(d=>{d.at(-1).tiers.forEach(t=>{const n=String(t.tierName);RK[akey(n)+n.replace(/\D/g,"")]=t.largeIcon});draw()}).catch(()=>{});
+ api("agents?isPlayableCharacter=true").then(d=>{d.forEach(a=>AG[akey(a.displayName)]=a);warmArt();draw()}).catch(()=>{});
+ api("competitivetiers").then(d=>{d.at(-1).tiers.forEach(t=>{const n=String(t.tierName);RK[akey(n)+n.replace(/\D/g,"")]=t.largeIcon;warm(t.largeIcon)});draw()}).catch(()=>{});
  if(!fb)return message("Firebase did not load. Check the internet connection and reload.");
  const fail=e=>message("Could not load the auction: "+esc(e.code||e.message));
+ asubs.push(aref(id).collection("players").onSnapshot(q=>{q.docs.forEach(x=>PL[x.id]=x.data());warmArt()},()=>{}));
  asubs.push(aref(id).onSnapshot(async d=>{A=d.data();if(!A)return message("This auction link is not working");
   const lot=A.lot;if(lot){const k=lot.pid+lot.n;if(k!==seen){seen=k;left=A.secs}
-   if(p?.k!==lot.pid){try{const x=(await aref(id).collection("players").doc(lot.pid).get()).data();if(A.lot?.pid!==lot.pid)return;p={...x,k:lot.pid,no:lot.no}}catch(e){return fail(e)}}}draw()},fail));
+   if(p?.k!==lot.pid){try{const x=PL[lot.pid]||(await aref(id).collection("players").doc(lot.pid).get()).data();if(A.lot?.pid!==lot.pid)return;p={...x,k:lot.pid,no:lot.no}}catch(e){return fail(e)}}}draw()},fail));
  atick=setInterval(()=>{if(A?.lot&&!A.lot.paused&&left>0&&$("scd")){$("scd").textContent=--left+"s";$("sbar").style.width=left/A.secs*100+"%"}},1000)}
 
 async function vauction(){game="v";mark("vauc");apage("Player auction",true);
@@ -740,13 +757,17 @@ async function vauction(){game="v";mark("vauc");apage("Player auction",true);
  const id=data.vauc,r=aref(id);let A,P={},T={},R={},end=0,first=true;
  const put=()=>{r.update({teams:A.teams,sold:A.sold,unsold:A.unsold,lot:A.lot,last:A.last,open:A.open,until:A.until||0,started:!!A.started,ended:!!A.ended}).catch(()=>alert("Could not save. Check your connection."));draw()};
  const pool=()=>Object.keys(P).filter(k=>P[k].status==="ok"&&!A.sold[k]&&!A.unsold.includes(k)&&!Object.values(T).some(x=>x.iglId===k));
- const bid=tid=>{if(!canBid(A,tid))return;const amt=nextBid(A);A.lot={...A.lot,bid:amt,by:tid,n:A.lot.n+1,log:[{t:tid,a:amt},...(A.lot.log||[])].slice(0,4)};end=Date.now()+A.secs*1000;put()};
+ const bid=tid=>{if(!canBid(A,tid))return;const amt=nextBid(A);A.lot={...A.lot,bid:amt,by:tid,n:A.lot.n+1,log:[{t:tid,a:amt,at:Date.now()},...(A.lot.log||[])].slice(0,6)};end=Date.now()+A.secs*1000;put()};
  const close=()=>{const l=A.lot;if(!l)return;if(l.by){const x=A.teams[l.by];x.left-=l.bid;x.squad.push({n:P[l.pid].ign,p:l.bid,id:l.pid});A.sold[l.pid]=l.by;A.last={pid:l.pid,tid:l.by,price:l.bid}}else A.unsold.push(l.pid);A.lot=null;put()};
+ const adminLot=()=>{const l=A.lot,q=P[l.pid]||{},lead=l.by&&A.teams[l.by];return `<div class="apn" style="--c:${AGENT_COL[akey(q.agents?.[0])]||"#ff4655"}"><div class="apn-top">${img(q.photo,"apn-img")}<div><h3>${esc(q.name)}</h3><p>IGN: ${esc(q.ign)}${l.no?`, #${l.no}`:""}</p><p>${esc(q.role)}, ${esc(q.rank)}</p></div><div class="apn-bid"><small>${lead?"Current bid":"Base price"}</small><b>${lead?l.bid:A.base}</b><p>${lead?esc(lead.name):"No bids yet"}</p></div></div>
+  <div class="apn-cols"><div class="apn-box"><h3>Place bid for a team</h3>${Object.entries(A.teams).map(([k,x])=>`<button data-bid="${k}" ${canBid(A,k)?"":"disabled"}>${esc(x.name)}: ${nextBid(A)}</button>`).join("")}</div>
+  <div class="apn-box"><h3>Auction actions</h3><p>Time left: <b id="cd"></b></p><button id="restart" class="apn-g" ${l.paused?"disabled":""}>RESTART TIMER</button><button id="pause" class="apn-o">${l.paused?"RESUME":"PAUSE"}</button><button id="sell" class="apn-r">${l.by?"SELL NOW":"MARK UNSOLD"}</button></div></div>
+  <div class="apn-box"><h3>Live bid activity</h3><table><tr><th>Time</th><th>Team</th><th>Amount</th></tr>${(l.log||[]).map(b=>`<tr><td>${b.at?new Date(b.at).toLocaleTimeString():""}</td><td>${esc(A.teams[b.t]?.name)}</td><td>${b.a}</td></tr>`).join("")||'<tr><td colspan="3">No bids yet</td></tr>'}</table></div></div>`};
  const draw=()=>{if(!A||!$("au"))return;const base=`${location.origin}${location.pathname}?`,ok=Object.values(P).filter(p=>p.status==="ok").length,wait=Object.entries(P).filter(([,p])=>p.status==="pending"),req=Object.entries(T).filter(([k])=>!A.teams[k]),regs=Object.values(R).map(x=>(x.reg||"").toLowerCase());
   paint(`<div class="panel"><h2>${esc(A.name)}</h2><label>Player link</label><input readonly value="${esc(base+"player="+id)}"><label>Team link</label><input readonly value="${esc(base+"team="+id)}"><p class="muted">${ok} approved players: enough for ${Math.floor(ok/A.squad)} teams of ${A.squad}. Keep this screen open during bidding.</p><label>Player entries close (${playersClosed(A)?"closed now":"open now"})</label><input id="until" type="datetime-local" value="${dtLocal(A.until)}" ${A.started?"disabled":""}><div class="tools">${A.ended?"":`<button id="reg">${A.open?"CLOSE":"OPEN"} REGISTRATION</button>`}<button id="scr">OPEN BIG SCREEN</button><button id="wipe">NEW AUCTION</button></div></div>
   <div class="panel lot">${A.ended?`<h2>Auction ended</h2><div class="tools"><button id="make" ${Object.keys(A.teams).length>1?"":"disabled"}>CREATE TOURNAMENT</button></div>`
    :!A.started?`<h2>Auction not started</h2><p class="muted">Starting needs 2 accepted teams and an approved player. Player entries close when you start.</p><div class="tools"><button id="astart" ${Object.keys(A.teams).length>1&&pool().length?"":"disabled"}>START AUCTION</button></div>`
-   :A.lot?card(P[A.lot.pid])+`<div class="price">${A.lot.by?A.lot.bid:A.base}</div><p>${A.lot.by?"Highest: <b>"+esc(A.teams[A.lot.by].name)+"</b>":"No bids yet"} · <span id="cd"></span></p><div class="tools">${Object.entries(A.teams).map(([k,x])=>`<button data-bid="${k}" ${canBid(A,k)?"":"disabled"}>${esc(x.name)} +${nextBid(A)}</button>`).join("")}</div><div class="tools"><button id="pause">${A.lot.paused?"RESUME":"PAUSE"}</button><button id="sell">${A.lot.by?"SELL NOW":"MARK UNSOLD"}</button></div>`
+   :A.lot?adminLot()
    :`<h2>${pool().length} players waiting</h2><div class="tools"><button id="next" ${Object.keys(A.teams).length>1&&pool().length?"":"disabled"}>NEXT PLAYER</button><button id="undo" ${A.last?"":"disabled"}>UNDO LAST SALE</button><button id="again" ${A.unsold.length?"":"disabled"}>BRING BACK UNSOLD (${A.unsold.length})</button></div>`}${A.started&&!A.ended?'<div class="tools"><button id="aend">END AUCTION</button></div>':""}</div>
   ${squads(A)}
   <div class="panel"><h2>Team requests</h2>${req.map(([k,x])=>`<div class="row"><span>${img(x.logo)} <b>${esc(x.name)}</b><br><small>IGL: ${esc(P[x.iglId]?.ign||x.iglId||"none")}</small></span><span><button data-tok="${k}">ACCEPT</button><button data-tno="${k}">REJECT</button></span></div>`).join("")||'<p class="muted">None.</p>'}${Object.entries(A.teams).map(([k,x])=>`<button data-trm="${k}">REMOVE ${esc(x.name)}</button>`).join("")}</div>
@@ -767,7 +788,7 @@ async function vauction(){game="v";mark("vauc");apage("Player auction",true);
    A.teams[k]={name:tidy(x.name,24),logo:okLogo(x.logo),coach:tidy(x.coach),iglId:x.iglId,left:A.purse-(p?A.igl:0),squad:p?[{n:p.ign,p:A.igl,id:x.iglId}]:[]};if(p)A.sold[x.iglId]=k;put()});
   each("tno",async k=>{if(await sure("Reject this team?"))r.collection("teams").doc(k).delete()});
   each("trm",async k=>{if(A.lot)return alert("Finish the current player first.");if(await sure("Remove this team? Its players return to the auction.")){A.teams[k].squad.forEach(s=>delete A.sold[s.id]);delete A.teams[k];A.last=null;r.collection("teams").doc(k).delete();put()}});
-  if(A.ended){has("make",makeT)}else if(!A.started){}else if(A.lot){each("bid",bid);on("pause",()=>{A.lot={...A.lot,paused:!A.lot.paused,n:A.lot.n+1};end=Date.now()+A.secs*1000;put()});on("sell",close)}
+  if(A.ended){has("make",makeT)}else if(!A.started){}else if(A.lot){each("bid",bid);on("pause",()=>{A.lot={...A.lot,paused:!A.lot.paused,n:A.lot.n+1};end=Date.now()+A.secs*1000;put()});on("sell",close);on("restart",()=>{A.lot={...A.lot,n:A.lot.n+1};end=Date.now()+A.secs*1000;put()})}
   else{on("next",()=>{const q=pool();A.lot={pid:q[Math.floor(Math.random()*q.length)],bid:0,by:null,n:0,paused:false,no:Object.keys(A.sold).length+A.unsold.length+1};end=Date.now()+A.secs*1000;put()});
    on("undo",()=>{const l=A.last,x=A.teams[l.tid];x.squad=x.squad.filter(s=>s.id!==l.pid);x.left+=l.price;delete A.sold[l.pid];A.last=null;put()});
    on("again",()=>{A.unsold=[];put()});
@@ -965,7 +986,10 @@ body::before{background:linear-gradient(#05070db3,#05070dd9),url("https://images
 }
 @keyframes up{from{opacity:0;transform:translateY(24px)}}@keyframes pop{from{opacity:0;transform:scale(.85)}}
 </style>
-</body></html><style>
+<style>.apn{--c:#ff4655;text-align:left}.apn h3{margin:0 0 8px;font-size:24px}.apn p{margin:4px 0}.apn-top,.apn-box{background:color-mix(in srgb,var(--c) 16%,#06040a);border:1px solid color-mix(in srgb,var(--c) 47%,transparent);border-radius:12px;padding:14px;margin-bottom:12px}
+.apn-top{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.apn-img{width:110px;height:110px;object-fit:cover;border-radius:10px}.apn-bid{margin-left:auto;text-align:center}.apn-bid b{display:block;font:700 56px/1 Teko,Impact,sans-serif;color:color-mix(in srgb,var(--c) 55%,#fff)}
+.apn-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}#shell .apn button{width:100%;margin:4px 0;background:var(--c);color:#fff}#shell .apn .apn-g{background:#146b45}#shell .apn .apn-o{background:#8a5410}#shell .apn .apn-r{background:#a31f45}#shell .apn button:disabled{opacity:.4}
+.apn table{width:100%;border-collapse:collapse}.apn td,.apn th{padding:8px 4px;border-bottom:1px solid #ffffff1f;text-align:left}</style></body></html><style>
 /* Compact sign-in / registration controls */
 #auth{gap:7px;max-width:410px;width:100%;align-items:flex-start;}
 #auth .pane{flex:1 1 0;}
