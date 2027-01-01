@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ValorantHub</title>
+<title>Esports Tournament Hub</title>
 <style>
 :root{--red:#ff4655;--cyan:#00e5ff;--green:#35e58b;--panel:rgba(10,13,22,.9)}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080a10;color:#fff;font-family:Arial,sans-serif;overflow-x:hidden}body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,#ff46551c,transparent 48%),linear-gradient(180deg,transparent 65%,#05070d88);z-index:-1}
@@ -281,12 +281,13 @@ const app=document.querySelector("main.app"),shell=$("shell");
 const back=document.createElement("button");back.id="back";back.textContent="BACK TO BRACKET";app.before(back);
 let user=null,data=null,t=null,key=null,ref=null,unsub=null;
 const fb=FIREBASE_CONFIG.apiKey&&window.firebase?(firebase.initializeApp(FIREBASE_CONFIG),{auth:firebase.auth(),db:firebase.firestore()}):null;
+fb&&fb.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 async function cloudEnter(u){
  try{const r=fb.db.collection("users").doc(u.uid),d=await r.get({source:"server"});
   user=u.email.toLowerCase();ref=r;data=d.exists?JSON.parse(d.data().json):load("vt_data_"+user,{list:[]});
   if(!d.exists)save();
-  unsub&&unsub();unsub=r.onSnapshot(x=>{if(x.exists&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);dash()}});
-  dash()}catch(e){alert("Could not load your tournaments. Check your connection and reload. "+e.message)}}
+  unsub&&unsub();unsub=r.onSnapshot(x=>{if(x.exists&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);if(!shell.querySelector(".hero"))dash()}});
+  signIn()}catch(e){alert("Could not load your tournaments. Check your connection and reload. "+e.message)}}
 async function cloudGo(reg,email,p,say){
  try{const c=reg?await fb.auth.createUserWithEmailAndPassword(email,p):await fb.auth.signInWithEmailAndPassword(email,p);
   if(!c.user.emailVerified){await c.user.sendEmailVerification();await fb.auth.signOut();say("Verification link sent. Open it (check spam), then sign in.")}}
@@ -295,7 +296,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=()=>{ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-function show(html){if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");const view=(t?t.name:"")+(html.match(/class="step">([^<]*)/)?.[1]??html.slice(0,30));shell.classList.toggle("still",shell.dataset.view===view);shell.dataset.view=view;shell.innerHTML=`<h1>${t?esc(t.name):"VALORANT HUB"}</h1>`+html}
+function show(html){document.body.classList.remove("hubbg","bgmibg");if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");const view=(t?t.name:"")+(html.match(/class="step">([^<]*)/)?.[1]??html.slice(0,30));shell.classList.toggle("still",shell.dataset.view===view);shell.dataset.view=view;shell.innerHTML=`<h1>${t?esc(t.name):"ESPORTS TOURNAMENT HUB"}</h1>`+html}
 const on=(id,f)=>$(id).onclick=f;
 const each=(a,f)=>shell.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(b.dataset[a]));
 
@@ -309,19 +310,46 @@ function glide(id){const el=$(id),run=++glideRun,from=scrollY,max=document.docum
   if(id!=="top")el.animate([{boxShadow:"inset 6px 0 0 #ff4655",background:"#ff46552e"},{boxShadow:"inset 6px 0 0 #ff465500",background:"#ff465500"}],{duration:1100,easing:"ease-out"})};
  requestAnimationFrame(step)}
 
-function signIn(){t=null;show(`<div class="land">
-<nav class="nav"><b>VALORANT<span>HUB</span></b><div><button data-go="top">Home</button><button data-go="info">Info</button><button data-go="rotation">Maps</button><button data-go="about">About</button><button data-go="contact">Contact</button><button data-go="auth">Sign in</button></div></nav>
-<header class="hero" id="top"><div><p class="kicker">// VALORANT TOURNAMENT SYSTEM</p><h1>Want to start a <em>tournament?</em></h1><p class="lead">Register your teams, toss the coin, veto the maps and watch the bracket move winners forward.</p><div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div></header>
-<div class="stats"><div><b>${ALL_MAPS.length}</b>Maps supported</div><div><b>32</b>Teams maximum</div><div><b>BO3 · BO5</b>Series formats</div></div>
-<section id="info"><h2>How it works</h2><div class="cards">${[["Register teams","Add 2 to 32 teams, with players if you like."],["Set the bracket","Choose who faces whom in round one."],["Toss and veto","Ban, pick and choose sides, online or at LAN."],["Crown a champion","Record winners and the bracket updates itself."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("")}</div></section>
-<section id="rotation"><h2>Maps in rotation</h2><div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent 50%,#05070dcc),url('${images[n]||""}')">${n}</div>`).join("")}</div></section>
-<section id="about"><h2>About me</h2><div class="panel me"><div class="avatar">DP</div><div class="bio"><h3>Digdarsak Panda</h3><div class="gname">GAMING NAME- IKARIX</div><p>BCA student at Siksha ‘O’ Anusandhan. I built ValorantHub to make running Valorant tournaments simple.</p><div class="chips"><span>Ex Esports Player</span></div><h4>My competitive experience</h4><div class="chips">${["VALORANT","VALORANT Mobile","BGMI","PUBG Mobile","PUBG: New State","Call of Duty"].map(x=>`<span>${x}</span>`).join("")}</div><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">Instagram · @ikarix_og</a></div></div></section>
+function signIn(game){t=null;const v=game===true&&!!user;show(`<div class="land${v?" val":""}">
+<nav class="nav"><b>${v?"VALORANT<span>HUB</span>":"ESPORTS <span>TOURNAMENT HUB</span>"}</b><div><button data-go="top">Home</button><button data-go="info">Info</button><button data-go="rotation">${v?"Maps":"Games"}</button><button data-go="about">About</button><button data-go="contact">Contact</button>${user?'<button id="prof">👤 Profile</button>':'<button data-go="auth">Sign in</button>'}</div></nav>
+<header class="hero" id="top"><div><p class="kicker">// ${v?"VALORANT":"ESPORTS"} TOURNAMENT SYSTEM</p><h1>Want to start a <em>tournament?</em></h1>${v?`<p class="lead">Register your teams, toss the coin, veto the maps and watch the bracket move winners forward.</p>`:`<p class="lead">One place to host esports tournaments. Pick your game, register teams and run the bracket. Valorant is live, BGMI and PUBG Mobile are coming soon.</p>`}<div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div></header>
+${v?`<div class="stats"><div><b>${ALL_MAPS.length}</b>Maps supported</div><div><b>32</b>Teams maximum</div><div><b>BO3 · BO5</b>Series formats</div></div>
+`:`<div class="stats"><div><b>1</b>Game live now</div><div><b>32</b>Teams per Valorant tournament</div><div><b>SOON</b>BGMI and PUBGM</div></div>`}${v?`<section id="info"><h2>How it works</h2><div class="cards">${[["Register teams","Add 2 to 32 teams, with players if you like."],["Set the bracket","Choose who faces whom in round one."],["Toss and veto","Ban, pick and choose sides, online or at LAN."],["Crown a champion","Record winners and the bracket updates itself."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("")}</div></section>
+<section id="rotation"><h2>${v?"Maps":"Valorant maps"} in rotation</h2><div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent 50%,#05070dcc),url('${images[n]||""}')">${n}</div>`).join("")}</div></section>
+`:`<section id="info"><h2>How it works</h2><div class="cards"><article><i>01</i><h3>Sign in</h3><p>Create a free account for your tournaments.</p></article><article><i>02</i><h3>Choose a game</h3><p>Open the hub for the game you are hosting.</p></article><article><i>03</i><h3>Set up your event</h3><p>Add teams and build the bracket.</p></article><article><i>04</i><h3>Run the matches</h3><p>Record results and crown a champion.</p></article></div></section>
+<section id="rotation"><h2>Games</h2><div class="cards"><article><h3>Valorant</h3><p>Live now. Brackets, coin toss, map veto and player auction.</p></article><article><h3>BGMI / PUBG Mobile</h3><p>Coming soon.</p></article></div></section>`}<section id="about"><h2>About me</h2><div class="panel me"><div class="avatar">DP</div><div class="bio"><h3>Digdarsak Panda</h3><div class="gname">GAMING NAME- IKARIX</div><p>BCA student at Siksha ‘O’ Anusandhan. I built Esports Tournament Hub to make running esports tournaments simple.</p><div class="chips"><span>Ex Esports Player</span></div><h4>My competitive experience</h4><div class="chips">${["VALORANT","VALORANT Mobile","BGMI","PUBG Mobile","PUBG: New State","Call of Duty"].map(x=>`<span>${x}</span>`).join("")}</div><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">Instagram · @ikarix_og</a></div></div></section>
 <section id="contact"><h2>Contact us</h2><div class="cards"><article><h3>Email</h3><p><a href="mailto:digdarsakpanda@gmail.com">digdarsakpanda@gmail.com</a></p></article><article><h3>Instagram</h3><p><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">@ikarix_og</a></p></article><article><h3>GitHub</h3><p><a href="https://github.com/digdarsak" target="_blank" rel="noopener">github.com/digdarsak</a></p></article><article><h3>LinkedIn</h3><p><a href="https://www.linkedin.com/in/digdarsak-panda-668038372" target="_blank" rel="noopener">Connect with me</a></p></article></div></section>
-<footer>VALORANTHUB · Self-made project, not affiliated with Riot Games.</footer></div>`);
+<footer>ESPORTS TOURNAMENT HUB · Self-made project, not affiliated with Riot Games.</footer></div>`);
  shell.querySelector("h1:not(.hero h1)").remove();
  each("go",glide);
  window.onart=()=>{const x=shell.querySelectorAll(".tile");x.forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent 50%,#05070dcc),url('${images[CURRENT_POOL[i]]||""}')`)};
- authBox(null,"")}
+ if(v){$("auth").innerHTML='<div class="vm"><button id="vt">TOURNAMENTS</button><button id="va">PLAYER AUCTION</button></div>';
+  on("vt",()=>{dash();scrollTo({top:0,behavior:"instant"})});on("va",()=>{auction();scrollTo({top:0,behavior:"instant"})});
+  shell.querySelector('[data-go="top"]').onclick=()=>{signIn();scrollTo({top:0,behavior:"instant"})}}
+ else if(user)games();else authBox(null,"");
+ if(!v)document.body.classList.add("hubbg");
+ if(user)on("prof",profile)}
+function games(){
+ $("auth").innerHTML=`<div class="games"><button id="gv"><b>VALORANT</b><small>Tournaments and player auction</small></button><button id="gb"><b>BGMI / PUBGM</b><small id="soon">Coming soon</small></button></div>`;
+ on("gv",()=>{signIn(true);scrollTo({top:0,behavior:"instant"})});on("gb",bgmi)}
+function bgmi(){t=null;show(`<div class="land"><nav class="nav"><b>BGMI <span>HUB</span></b><div><button id="bhome">Home</button><button id="prof">👤 Profile</button></div></nav><header class="hero"><div><p class="kicker">// BGMI / PUBG MOBILE</p><h1>Tournaments <em>coming soon</em></h1><p class="lead">BGMI and PUBG Mobile tournament tools are not ready yet. Check back later.</p></div></header></div>`);
+ shell.querySelector("h1").remove();document.body.classList.add("bgmibg");scrollTo({top:0,behavior:"instant"});
+ on("bhome",()=>{signIn();scrollTo({top:0,behavior:"instant"})});on("prof",profile)}
+function signOut(){if(!confirm("Do you want to sign out?"))return;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");user=data=null;closeEditor();signIn()}
+function profile(){
+ const f=data.profile||{},done=data.list.filter(x=>champion(x)!==null).length,pass=fb&&fb.auth.currentUser?.providerData.some(x=>x.providerId==="password");
+ const field=(k,l)=>`<label for="pf_${k}">${l}</label><input id="pf_${k}" maxlength="50" value="${esc(f[k]||(k==="name"&&fb&&fb.auth.currentUser?.displayName)||"")}">`;
+ $("modal").innerHTML=`<div class="pf"><h2>My profile</h2><p class="muted">${esc(user)}</p>${field("name","Full name")}${field("ign","Gaming name")}${field("phone","Phone")}${field("org","College or organisation")}
+ <p id="pfmsg" role="status" class="muted">Tournaments: ${data.list.length} hosted, ${done} completed</p>
+ <div class="choices"><button id="pfsave">SAVE PROFILE</button><button class="def" id="pfmine">MY TOURNAMENTS</button></div>
+ <div class="choices">${pass?'<button id="pfpass">RESET PASSWORD</button>':""}<button id="pfout">LOG OUT</button><button id="pfclose">CLOSE</button></div></div>`;
+ $("modal").classList.add("wide");$("overlay").classList.add("show");
+ const say=m=>$("pfmsg").textContent=m;
+ on("pfsave",()=>{data.profile=Object.fromEntries(["name","ign","phone","org"].map(k=>[k,tidy($("pf_"+k).value,50)]));save();say("Profile saved.")});
+ on("pfmine",()=>{closeEditor();dash();scrollTo(0,0)});
+ if(pass)on("pfpass",()=>fb.auth.sendPasswordResetEmail(user).then(()=>say("Password reset link sent to your email.")).catch(e=>say(e.message)));
+ on("pfout",signOut);on("pfclose",closeEditor)}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").querySelector(".pf"))closeEditor()});
 function authBox(reg,email){
  [["pR",true,"REGISTER NOW"],["pS",false,"SIGN IN"]].forEach(([id,isReg,label])=>{const el=$(id),open=reg===isReg;
   el.className="pane"+(open?" open":reg===null?"":" closed");
@@ -346,18 +374,37 @@ function authBox(reg,email){
   if(reg){users[u]=h;localStorage.setItem("vt_users",JSON.stringify(users))}else if(users[u]!==h)return say("Wrong password.");
   enter(u)});
  $("auth").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")$("go").click()}}
-function enter(u){user=u;sessionStorage.setItem("vt_user",u);data=load("vt_data_"+u,{list:[]});dash()}
+function enter(u){user=u;sessionStorage.setItem("vt_user",u);data=load("vt_data_"+u,{list:[]});signIn()}
 
 function dash(){t=null;
  const rows=done=>data.list.map((x,i)=>{const c=champion(x);if((c!==null)!==done)return"";
   return `<div class="row"><b>${esc(x.name)}${done?` · Champion: ${esc(x.teams[c].name)}`:""}</b><span><button data-open="${i}">${done?"VIEW RESULTS":"CONTINUE TOURNAMENT"}</button>${done?"":`<button data-del="${i}">DELETE</button>`}</span></div>`}).join("");
  const live=rows(false),past=rows(true);
  const champs=data.list.filter(x=>champion(x)!==null).length;
- show(`<div class="stats"><div><b>${data.list.length}</b>Hosted</div><div><b>${data.list.length-champs}</b>Ongoing</div><div><b>${champs}</b>Completed</div></div><div class="panel"><button id="new">START NEW TOURNAMENT</button></div>${live?`<div class="panel"><h2>ONGOING</h2>${live}</div>`:""}<div class="panel"><h2>PAST TOURNAMENTS</h2>${past||'<p class="muted">Completed tournaments will appear here.</p>'}</div><div class="signout"><button id="out">SIGN OUT</button></div><footer class="credit">VALORANTHUB · <b>Self-made</b> project, not affiliated with Riot Games.</footer>`);
+ show(`<div class="stats"><div><b>${data.list.length}</b>Hosted</div><div><b>${data.list.length-champs}</b>Ongoing</div><div><b>${champs}</b>Completed</div></div><div class="panel"><div class="tools"><button id="new">START NEW TOURNAMENT</button></div></div>${live?`<div class="panel"><h2>ONGOING</h2>${live}</div>`:""}<div class="panel"><h2>PAST TOURNAMENTS</h2>${past||'<p class="muted">Completed tournaments will appear here.</p>'}</div><div class="topbar"><button id="games">← VALORANT HOME</button><button id="prof">👤 PROFILE</button></div><div class="signout"><button id="out">SIGN OUT</button></div><footer class="credit">ESPORTS TOURNAMENT HUB · <b>Self-made</b> project, not affiliated with Riot Games.</footer>`);
  if(!shell.classList.contains("still"))shell.querySelectorAll(".stats b").forEach(el=>{const n=+el.textContent;let s0;const f=now=>{s0??=now;const p=Math.min(1,(now-s0)/700);el.textContent=Math.round(n*p);p<1&&requestAnimationFrame(f)};requestAnimationFrame(f)});
- on("new",setup);on("out",()=>{if(!confirm("Do you want to sign out?"))return;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");signIn()});
+ shell.querySelector("h1").textContent="Valorant";shell.prepend(shell.querySelector(".topbar"));on("new",setup);on("prof",profile);on("games",()=>{signIn(true);scrollTo({top:0,behavior:"instant"})});on("out",signOut);
  each("open",i=>{t=data.list[i];activeMaps=[...t.maps];bracket()});
- each("del",i=>{if(confirm("Delete this tournament permanently?")){const o=data.list[i];if(fb&&o.invite&&!o.slots)inv(o.invite).update({open:false}).catch(()=>{});data.list.splice(i,1);save();dash()}})}
+ shell.querySelectorAll("[data-del]").forEach(btn=>btn.onclick=()=>{
+  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent="TAP AGAIN TO DELETE";setTimeout(()=>{delete btn.dataset.sure;btn.textContent="DELETE"},4000);return}
+  const i=+btn.dataset.del,o=data.list[i];if(fb&&o.invite&&!o.slots)inv(o.invite).update({open:false}).catch(()=>{});data.list.splice(i,1);save();dash()})}
+
+function auction(){t=null;const a=data.auction;
+ const head=h=>{show(`<div class="tools">${a?'<button id="wipe">NEW AUCTION</button>':""}</div>`+h);shell.querySelector("h1").textContent="Player auction";shell.insertAdjacentHTML("afterbegin",'<div class="topbar"><button id="games">← VALORANT HOME</button><button id="prof">👤 PROFILE</button></div>');on("games",()=>{signIn(true);scrollTo({top:0,behavior:"instant"})});on("prof",profile)};
+ const redo=()=>{save();auction()};
+ if(!a){head(`<div class="panel"><h2>Set up the auction</h2><p class="muted">Team names, one per line</p><textarea id="at" rows="4"></textarea><p class="muted">Player names, one per line</p><textarea id="ap" rows="8"></textarea><p class="muted">Points per team</p><input id="am" type="number" value="1000"><p class="muted">Base price</p><input id="ab" type="number" value="50"><p class="muted">Bid increase</p><input id="ai" type="number" value="10"><p class="err" id="err" role="alert"></p><button id="go">START AUCTION</button></div>`);
+  on("go",()=>{const lines=id=>[...new Set($(id).value.split("\n").map(x=>tidy(x)).filter(Boolean))],T=lines("at"),P=lines("ap"),[m,b,i]=["am","ab","ai"].map(x=>Math.floor(+$(x).value));
+   if(T.length<2||!P.length)return $("err").textContent="Add at least 2 teams and 1 player.";
+   if(!(b>0&&i>0&&m>=b))return $("err").textContent="Use positive numbers, with points at least equal to the base price.";
+   data.auction={teams:T.map(n=>({n,left:m,squad:[]})),q:P,unsold:[],base:b,inc:i,bids:[]};redo()});return}
+ const price=a.bids.length?a.base+a.inc*(a.bids.length-1):0,next=price?price+a.inc:a.base,lead=a.bids.at(-1),who=a.q[0];
+ head((who!==undefined?`<div class="panel lot"><p class="muted">${a.q.length} left to auction</p><h2>${esc(who)}</h2><div class="price">${price||a.base}</div><p>${price?`Highest bid: <b>${esc(a.teams[lead].n)}</b>`:"Base price. No bids yet."}</p><div class="tools">${a.teams.map((x,i)=>`<button data-bid="${i}" ${x.left<next||i===lead?"disabled":""}>${esc(x.n)} +${next}</button>`).join("")}</div><div class="tools"><button id="sold" ${price?"":"disabled"}>SOLD</button><button id="pass" ${price?"disabled":""}>UNSOLD</button><button id="undo" ${price?"":"disabled"}>UNDO BID</button></div></div>`
+  :`<div class="panel"><h2>Auction complete</h2>${a.unsold.length?`<p class="muted">Unsold: ${a.unsold.map(esc).join(", ")}</p><button id="again">AUCTION UNSOLD PLAYERS</button>`:""}</div>`)
+  +`<div class="cards">${a.teams.map(x=>`<article><h3>${esc(x.n)}</h3><p><b>${x.left}</b> points left</p>${x.squad.map(([n,c])=>`<p>${esc(n)}: ${c}</p>`).join("")}</article>`).join("")}</div>`);
+ on("wipe",()=>{if(confirm("Delete this auction and all squads?")){delete data.auction;redo()}});
+ each("bid",i=>{a.bids.push(+i);redo()});
+ if(who!==undefined){on("sold",()=>{const x=a.teams[lead];x.left-=price;x.squad.push([a.q.shift(),price]);a.bids=[];redo()});on("pass",()=>{a.unsold.push(a.q.shift());redo()});on("undo",()=>{a.bids.pop();redo()})}
+ else if(a.unsold.length)on("again",()=>{a.q=a.unsold;a.unsold=[];redo()})}
 
 function setup(){
  const d={name:"",count:8,must:false,teams:[]};
@@ -658,4 +705,30 @@ body::before{background:linear-gradient(#05070db3,#05070dd9),url("https://images
 }
 @keyframes hit{0%{transform:scale(1.12);filter:brightness(2)}}
 @keyframes fade{from{opacity:0}}@keyframes slidein{from{opacity:0;transform:translateX(-18px)}}
+</style>
+<style>
+.games{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;min-width:min(410px,80vw)}
+#shell .games button{margin:0;padding:24px 16px;text-align:left}.games b{display:block;font:700 30px Teko,Impact,sans-serif}.games small{font-size:12px}
+#auth:has(.games){flex-direction:column;align-items:flex-start;max-width:520px}
+.lot{text-align:center}.lot .tools{justify-content:center}.price{font:700 96px/1 Teko,Impact,sans-serif;color:#f4c75b}
+#shell button:disabled{opacity:.4;cursor:default}
+@media(max-width:500px){.games{grid-template-columns:1fr}}
+</style>
+<style>.pf{text-align:left}.pf h2{margin:0}.pf label{margin:10px 0 4px}.pf input{padding:10px}.pf .choices{flex-wrap:wrap;margin-top:10px}</style>
+<style>
+.vm{display:flex;flex-wrap:wrap;gap:12px}
+#shell #auth :is(.tab,.vm button,.games button){clip-path:none;border-radius:8px;color:#ece8e1;background:#0a0e16b3;backdrop-filter:blur(8px);border:1px solid #ffffff38;border-bottom:2px solid #ff4655;box-shadow:none}
+#shell #auth :is(.tab,.vm button,.games button):hover{background:#ff465533;border-color:#ff4655;box-shadow:0 8px 24px #ff465544;filter:none}
+#auth .vm{width:100%}#shell #auth .vm button{flex:1 1 150px;padding:15px 24px;font-size:13px;letter-spacing:2px;margin:0}
+</style>
+<style>
+.topbar{display:flex;justify-content:space-between;gap:10px;padding-top:14px}
+html body :is(#shell,.app,#modal) button:not(.side):not(.nav *),html body #back{color:#ece8e1;background:#141c2a;box-shadow:inset 0 0 0 1px #ffffff40,inset 0 -2px 0 #ff4655;border:0;clip-path:none;border-radius:8px}
+html body :is(#shell,.app,#modal) button:not(.side):not(.nav *):not(:disabled):hover,html body #back:hover{background:#3a1c29;box-shadow:inset 0 0 0 1px #ff4655,0 8px 22px #ff465540}
+html body :is(#shell,.app,#modal) button:is(#new,#go,#save,#nx,#sold,#send,#pfsave,.active,.on,.sel):not(.side){background:#c52b3c;color:#fff;box-shadow:inset 0 0 0 1px #ff8c96,0 6px 20px #ff465540}
+html body :is(#shell,.app,#modal) button.def:not(.side){box-shadow:inset 0 0 0 1px #1fd6c8,inset 0 -2px 0 #1fd6c8}
+</style>
+<style>
+body.hubbg::before{background:linear-gradient(#05070da6,#05070dd9),url("https://cdn.freepixel.com/thumb/free-photos-a-large-esports-arena-with-a-stage-screens-and-an-audience-the-stage-is-set-up-with-gaming-stations-th-1004522134.jpg") center/cover no-repeat!important}
+body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https://wallpaperaccess.com/full/2342629.jpg") center/cover no-repeat!important}
 </style>
