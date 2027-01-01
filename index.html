@@ -288,28 +288,56 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyC7cXVsG_T14742TF5abmqHfUwh7pd7Um4",authDoma
 if(new URLSearchParams(location.search).get("screen"))return;
 const app=document.querySelector("main.app"),shell=$("shell");
 const back=document.createElement("button");back.id="back";back.textContent="BACK TO BRACKET";app.before(back);
-let user=null,data=null,t=null,key=null,ref=null,unsub=null;
+let user=null,data=null,t=null,key=null,ref=null,unsub=null,hostUID=null;
 const fb=FIREBASE_CONFIG.apiKey&&window.firebase?(firebase.initializeApp(FIREBASE_CONFIG),{auth:firebase.auth(),db:firebase.firestore()}):null;
 if(fb&&new URLSearchParams(location.search).get("lp")==="1")fb.db.settings({experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true});
 fb&&fb.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
+// Hosting authorisation is determined by Firestore. The hashed owner fallback keeps
+// the designated account usable while the organiser publishes the updated rules.
+// The digest is a UI convenience, not a replacement for server-side security.
+const OWNER_HOST_DIGEST="9c0c6e8b421122e40a3303fba5419f4c7d383081bbd4be39b53630b31261fd7c";
+const hostingMessage="Public hosting coming soon. Tournament and auction hosting are temporarily reserved for the organiser. You can still register, join and bid using event links.";
+const canHost=()=>!!(fb&&user&&hostUID&&fb.auth.currentUser?.uid===hostUID&&fb.auth.currentUser.emailVerified===true);
+function requireHost(){if(canHost())return true;alert(hostingMessage);return false}
+async function hostingAccess(u){
+ if(!u?.uid||u.emailVerified!==true)return false;
+ try{await fb.db.collection("hostingAccess").doc(u.uid).get({source:"server"});return true}
+ catch(e){try{return await hash(u.uid)===OWNER_HOST_DIGEST}catch(e){return false}}
+}
 async function cloudEnter(u){
- try{const r=fb.db.collection("users").doc(u.uid),d=await r.get({source:"server"});
-  user=u.email.toLowerCase();ref=r;data=d.exists?JSON.parse(d.data().json):load("vt_data_"+user,{list:[]});
-  if(!d.exists)save();
-  unsub&&unsub();unsub=r.onSnapshot(x=>{if(x.exists&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);if(!shell.querySelector(".hero"))go(sessionStorage.getItem("vt_view"))}});
-  go(sessionStorage.getItem("vt_view"))}catch(e){alert("Could not load your tournaments. Check your connection and reload. "+e.message)}}
+ const uid=u.uid;hostUID=null;unsub&&unsub();unsub=ref=null;
+ try{
+  const allowed=await hostingAccess(u);
+  if(fb.auth.currentUser?.uid!==uid)return;
+  const r=fb.db.collection("users").doc(uid),d=await r.get({source:"server"});
+  let saved=d.exists?JSON.parse(d.data().json):load("vt_data_"+u.email.toLowerCase(),{list:[]});
+  let participantProfile;
+  try{const pf=await fb.db.collection("participantProfiles").doc(uid).get({source:"server"});if(pf.exists)participantProfile=pf.data()}catch(e){}
+  if(fb.auth.currentUser?.uid!==uid)return;
+  user=u.email.toLowerCase();
+  if(allowed){
+   hostUID=uid;ref=r;data=saved;data.list??=[];if(participantProfile&&!data.profile)data.profile=participantProfile;
+   if(!d.exists)save();
+   unsub=r.onSnapshot(x=>{if(x.exists&&canHost()&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);if(!shell.querySelector(".hero"))go(sessionStorage.getItem("vt_view"))}});
+  }else{data={list:[],profile:participantProfile||saved.profile||{}}}
+  go(sessionStorage.getItem("vt_view"));
+ }catch(e){if(fb.auth.currentUser?.uid===uid)alert("Could not load your account. Check your connection and reload. "+e.message)}
+}
 async function cloudGo(reg,email,p,say){
  try{const c=reg?await fb.auth.createUserWithEmailAndPassword(email,p):await fb.auth.signInWithEmailAndPassword(email,p);
   if(!c.user.emailVerified){await c.user.sendEmailVerification();await fb.auth.signOut();say("Verification link sent. Open it (check spam), then sign in.")}}
  catch(e){say(e.code==="auth/email-already-in-use"?"This email is already registered. Sign in instead.":/invalid|not-found|wrong/.test(e.code)?"Wrong email or password. New here? Click Register now.":e.message)}}
 const mark=v=>{if(user)sessionStorage.setItem("vt_view",v)};
 function go(v){const [p,a,b]=(v||"").split(":");
+ if(!canHost()&&["dash","vauc","blist","bview","bposter","bauc","bauc-legacy","t","play"].includes(p)){
+  if(p.startsWith("b"))return bgmi();return signIn(true)
+ }
  if(p==="val")signIn(true);else if(p==="dash"){game="v";dash()}else if(p==="vauc")vauction();else if(p==="bgmi")bgmi();else if(p==="blist")blist();
  else if(p==="bview"&&data.bgmi?.[a]){game="b";bview(+a)}else if(p==="bposter"&&data.bgmi?.[a]){game="b";bposter(+a)}else if(p==="bauc")vauction("b");else if(p==="bauc-legacy"){game="b";auction()}
  else if((p==="t"||p==="play")&&data.list[a]){game="v";t=data.list[a];activeMaps=[...t.maps];bracket();if(p==="play"&&t.slots&&graph(t).M[b])play(b)}
  else signIn()}
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const save=()=>{ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
+const save=()=>{if(!canHost())return;ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 function show(html){astop();document.body.classList.remove("hubbg","bgmibg");if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");const view=(t?t.name:"")+(html.match(/class="step">([^<]*)/)?.[1]??html.slice(0,30));shell.classList.toggle("still",shell.dataset.view===view);shell.dataset.view=view;shell.innerHTML=`<h1>${t?esc(t.name):"ESPORTS TOURNAMENT HUB"}</h1>`+html}
@@ -345,7 +373,7 @@ ${v?`<div class="stats"><div><b>${ALL_MAPS.length}</b>Maps supported</div><div><
  shell.querySelector("h1:not(.hero h1)").remove();
  each("go",glide);
  window.onart=()=>{const x=shell.querySelectorAll(".tile");x.forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent 50%,#05070dcc),url('${images[CURRENT_POOL[i]]||""}')`)};
- if(v){$("auth").innerHTML='<div class="vm"><button id="vt">TOURNAMENTS</button><button id="va">PLAYER AUCTION</button></div>';
+ if(v){$("auth").innerHTML=`<div class="vm"><button id="vt" ${canHost()?"":"disabled aria-disabled='true'"}>TOURNAMENTS</button><button id="va" ${canHost()?"":"disabled aria-disabled='true'"}>PLAYER AUCTION</button></div>${canHost()?"":'<p class="hosting-notice" role="status"><b>Public hosting coming soon</b><span>Hosting is temporarily private. Register, join and bid using the event links shared by the organiser.</span></p>'}`;
   on("vt",()=>{dash();scrollTo({top:0,behavior:"instant"})});on("va",()=>{vauction();scrollTo({top:0,behavior:"instant"})});
   shell.querySelector('[data-go="top"]').onclick=()=>{signIn();scrollTo({top:0,behavior:"instant"})}}
  else if(user)games();else authBox(null,"");
@@ -369,10 +397,10 @@ function bgmi(){signIn(true);game="b";mark("bgmi");window.onart=null;document.bo
  on("vt",()=>{blist();toTop()});on("va",()=>{vauction("b");toTop()})}
 function bshow(title,html){show('<div class="topbar"><button id="games">← BGMI HOME</button><button id="prof">👤 PROFILE</button></div>'+html);
  shell.querySelector("h1").textContent=title;shell.prepend(shell.querySelector(".topbar"));document.body.classList.add("bgmibg");on("games",goHub);on("prof",profile)}
-function blist(){game="b";mark("blist");const L=data.bgmi||(data.bgmi=[]);
+function blist(){if(!requireHost())return;game="b";mark("blist");const L=data.bgmi||(data.bgmi=[]);
  bshow("BGMI",`<div class="panel"><h2>New tournament</h2><input id="bn" maxlength="40" placeholder="Tournament name">${tLogoField("")}<p class="muted">Team names, one per line (2 to 16)</p><textarea id="bt" rows="6"></textarea><p class="err" id="err" role="alert"></p><button id="new">START NEW TOURNAMENT</button></div><div class="panel"><h2>Your tournaments</h2>${L.map((x,i)=>`<div class="row"><b>${esc(x.name)}</b><span><button data-open="${i}">OPEN</button><button data-del="${i}">DELETE</button></span></div>`).join("")||'<p class="muted">No BGMI tournaments yet.</p>'}</div>`);
  const brand=bindTLogo("");
- on("new",()=>{if(brand.pending())return $("err").textContent="Wait for your tournament logo to finish loading.";const name=tidy($("bn").value,40),teams=$("bt").value.split("\n").map(x=>tidy(x,24)).filter(Boolean);
+ on("new",()=>{if(!requireHost())return;if(brand.pending())return $("err").textContent="Wait for your tournament logo to finish loading.";const name=tidy($("bn").value,40),teams=$("bt").value.split("\n").map(x=>tidy(x,24)).filter(Boolean);
   if(!name)return $("err").textContent="Give your tournament a name.";
   if(teams.length<2||teams.length>16||new Set(teams.map(x=>x.toLowerCase())).size<teams.length)return $("err").textContent="Enter 2 to 16 different team names.";
   L.unshift({name,teams,matches:[],logo:brand.value()});save();bview(0)});
@@ -382,7 +410,7 @@ function bStandings(x){
  return x.teams.map((name,i)=>{const logo=okLogo(x.rosters?.find(r=>r.name===name)?.logo),o={name,logo,w:0,pp:0,k:0,last:99};x.matches.forEach(m=>{const [pl,k]=m.r[i];o.w+=pl===1;o.pp+=PP[pl-1]||0;o.k+=k;o.last=pl});return o})
   .sort((a,b)=>(b.pp+b.k)-(a.pp+a.k)||b.w-a.w||b.pp-a.pp||b.k-a.k||a.last-b.last);
 }
-function bview(n){game="b";t=null;mark("bview:"+n);const x=data.bgmi[n],N=x.teams.length,rows=bStandings(x);
+function bview(n){if(!requireHost())return;game="b";t=null;mark("bview:"+n);const x=data.bgmi[n],N=x.teams.length,rows=bStandings(x);
  bshow(x.name,`<div class="panel standings-panel"><div class="standings-head"><h2>Points table</h2><button id="bposter">INSTAGRAM POST / PNG</button></div>${tLogoField(x.logo)}<div class="pts"><table><tr><th>#</th><th>Team</th><th>WWCD</th><th>Place</th><th>Finishes</th><th>Total</th></tr>${rows.map((o,i)=>`<tr><td>${i+1}</td><td><span class="standings-team">${o.logo?img(o.logo):""}<span>${esc(o.name)}</span></span></td><td>${o.w}</td><td>${o.pp}</td><td>${o.k}</td><td><b>${o.pp+o.k}</b></td></tr>`).join("")}</table></div><p class="muted">Matches played: ${x.matches.map(m=>m.map).join(", ")||"none"}</p></div>
  ${x.rosters?.length?`<div class="panel"><h2>Auction squads</h2><div class="cards">${x.rosters.map(r=>`<article>${img(r.logo)}<h3>${esc(r.name)}</h3>${r.coach?`<p>Coach: ${esc(r.coach)}</p>`:""}${r.players.map(p=>`<p><b>${esc(p.ign)}</b>${p.role?" · "+esc(p.role):""}${p.igl?" · IGL":""} · ${p.price} pts</p>`).join("")||'<p class="muted">No players drafted.</p>'}</article>`).join("")}</div></div>`:""}
  <div class="panel"><h2>Match ${x.matches.length+1}</h2><select id="bm">${BMAPS.map(m=>`<option>${m}</option>`).join("")}</select>${x.teams.map((name,i)=>`<div class="res"><span>${esc(name)}</span><input class="pl_" type="number" min="1" max="${N}" placeholder="Place" aria-label="Placement for ${esc(name)}"><input class="kl" type="number" min="0" placeholder="Finishes" aria-label="Finishes for ${esc(name)}"></div>`).join("")}<p class="err" id="err" role="alert"></p><div class="tools"><button id="save">SAVE MATCH</button><button id="undo" ${x.matches.length?"":"disabled"}>UNDO LAST MATCH</button><button id="home">ALL TOURNAMENTS</button></div></div>`);
@@ -444,7 +472,7 @@ function paintStandingsPoster(canvas,x,rows,images){
  posterText(g,"PLACEMENT POINTS + FINISH POINTS = TOTAL",52,1302,976,23,"#c3cfc0",700);
  return canvas;
 }
-async function bposter(n){game="b";t=null;mark("bposter:"+n);const x=data.bgmi[n],rows=bStandings(x);
+async function bposter(n){if(!requireHost())return;game="b";t=null;mark("bposter:"+n);const x=data.bgmi[n],rows=bStandings(x);
  bshow(x.name,`<div class="panel poster-panel"><div class="standings-head"><h2>Instagram standings</h2><button id="backStandings">BACK TO POINTS TABLE</button></div><p class="muted">1080 × 1350 PNG · 4:5 portrait · Includes all ${rows.length} teams.</p><div class="tools poster-tools"><button id="downloadStandings" disabled>DOWNLOAD PNG</button><button id="fullscreenStandings" disabled>FULL SCREEN</button></div><p id="posterStatus" class="muted" role="status">Preparing image…</p><div class="poster-frame"><canvas id="standingsCanvas" role="img" aria-label="${esc(x.name)} standings after ${x.matches.length} matches" width="1080" height="1350"></canvas></div></div>`);
  const canvas=$("standingsCanvas"),download=$("downloadStandings"),full=$("fullscreenStandings"),status=$("posterStatus");
  toTop();on("backStandings",()=>{bview(n);toTop()});if(!canvas.requestFullscreen)full.hidden=true;
@@ -457,17 +485,23 @@ async function bposter(n){game="b";t=null;mark("bposter:"+n);const x=data.bgmi[n
   },"image/png")});
  }catch(e){if(canvas.isConnected)status.textContent=e.message||"Could not render the standings image."}
 }
-async function signOut(){if(!await sure("Do you want to sign out?"))return;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");sessionStorage.removeItem("vt_view");user=data=null;closeEditor();signIn()}
+async function signOut(){if(!await sure("Do you want to sign out?"))return;hostUID=null;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");sessionStorage.removeItem("vt_view");user=data=null;closeEditor();signIn()}
 function profile(){
  const f=data.profile||{},done=data.list.filter(x=>champion(x)!==null).length,pass=fb&&fb.auth.currentUser?.providerData.some(x=>x.providerId==="password");
  const field=(k,l)=>`<label for="pf_${k}">${l}</label><input id="pf_${k}" maxlength="50" value="${esc(f[k]||(k==="name"&&fb&&fb.auth.currentUser?.displayName)||"")}">`;
  $("modal").innerHTML=`<div class="pf"><h2>My profile</h2><p class="muted">${esc(user)}</p>${field("name","Full name")}${field("ign","Gaming name")}${field("phone","Phone")}${field("org","College or organisation")}
  <p id="pfmsg" role="status" class="muted">Tournaments: ${data.list.length} hosted, ${done} completed</p>
- <div class="choices"><button id="pfsave">SAVE PROFILE</button><button class="def" id="pfmine">MY TOURNAMENTS</button></div>
+ <div class="choices"><button id="pfsave">SAVE PROFILE</button><button class="def" id="pfmine" ${canHost()?"":"disabled"}>MY TOURNAMENTS</button></div>
  <div class="choices">${pass?'<button id="pfpass">RESET PASSWORD</button>':""}<button id="pfout">LOG OUT</button><button id="pfclose">CLOSE</button></div></div>`;
  $("modal").classList.add("wide");$("overlay").classList.add("show");
  const say=m=>$("pfmsg").textContent=m;
- on("pfsave",()=>{data.profile=Object.fromEntries(["name","ign","phone","org"].map(k=>[k,tidy($("pf_"+k).value,50)]));save();say("Profile saved.")});
+ on("pfsave",async()=>{
+  const values=Object.fromEntries(["name","ign","phone","org"].map(k=>[k,tidy($("pf_"+k).value,50)]));
+  if(canHost()){data.profile=values;save();say("Profile saved.");return}
+  const u=fb?.auth.currentUser;if(!u?.emailVerified)return say("Sign in with a verified account first.");
+  try{await fb.db.collection("participantProfiles").doc(u.uid).set(values);data.profile=values;say("Profile saved.")}
+  catch(e){say("Could not save your profile. Check your connection or try again later.")}
+ });
  on("pfmine",()=>{closeEditor();game==="b"?blist():dash();scrollTo(0,0)});
  if(pass)on("pfpass",()=>fb.auth.sendPasswordResetEmail(user).then(()=>say("Password reset link sent to your email.")).catch(e=>say(e.message)));
  on("pfout",signOut);on("pfclose",closeEditor)}
@@ -496,9 +530,9 @@ function authBox(reg,email){
   if(reg){users[u]=h;localStorage.setItem("vt_users",JSON.stringify(users))}else if(users[u]!==h)return say("Wrong password.");
   enter(u)});
  $("auth").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")$("go").click()}}
-function enter(u){user=u;sessionStorage.setItem("vt_user",u);data=load("vt_data_"+u,{list:[]});go(sessionStorage.getItem("vt_view"))}
+function enter(u){hostUID=null;user=u;sessionStorage.setItem("vt_user",u);data=load("vt_data_"+u,{list:[]});go(sessionStorage.getItem("vt_view"))}
 
-function dash(){t=null;mark("dash");
+function dash(){if(!requireHost())return;t=null;mark("dash");
  const rows=done=>data.list.map((x,i)=>{const c=champion(x);if((c!==null)!==done)return"";
   return `<div class="row"><b>${esc(x.name)}${done?` · Champion: ${esc(x.teams[c].name)}`:""}</b><span><button data-open="${i}">${done?"VIEW RESULTS":"CONTINUE TOURNAMENT"}</button>${done?"":`<button data-del="${i}">DELETE</button>`}</span></div>`}).join("");
  const live=rows(false),past=rows(true);
@@ -511,11 +545,11 @@ function dash(){t=null;mark("dash");
   if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent="TAP AGAIN TO DELETE";setTimeout(()=>{delete btn.dataset.sure;btn.textContent="DELETE"},4000);return}
   const i=+btn.dataset.del,o=data.list[i];if(fb&&o.invite&&!o.slots)inv(o.invite).update({open:false}).catch(()=>{});data.list.splice(i,1);save();dash()})}
 
-function auction(){t=null;if(game==="b")mark("bauc-legacy");const key=game==="b"?"bauction":"auction",a=data[key];
+function auction(){if(!requireHost())return;t=null;if(game==="b")mark("bauc-legacy");const key=game==="b"?"bauction":"auction",a=data[key];
  const head=h=>{show(`<div class="tools">${game==="b"?'<button id="liveauc">LIVE BGMI AUCTION</button>':""}${a?'<button id="wipe">NEW AUCTION</button>':""}</div>`+h);shell.querySelector("h1").textContent="Player auction";shell.insertAdjacentHTML("afterbegin",`<div class="topbar"><button id="games">← ${game==="b"?"BGMI":"VALORANT"} HOME</button><button id="prof">👤 PROFILE</button></div>`);if(game==="b"){document.body.classList.add("bgmibg");on("liveauc",()=>vauction("b"))}on("games",goHub);on("prof",profile)};
  const redo=()=>{save();auction()};
  if(!a){head(`<div class="panel"><h2>Set up the auction</h2><p class="muted">Team names, one per line</p><textarea id="at" rows="4"></textarea><p class="muted">Player names, one per line</p><textarea id="ap" rows="8"></textarea><p class="muted">Points per team</p><input id="am" type="number" value="1000"><p class="muted">Base price</p><input id="ab" type="number" value="50"><p class="muted">Bid increase</p><input id="ai" type="number" value="10"><p class="err" id="err" role="alert"></p><button id="go">START AUCTION</button></div>`);
-  on("go",()=>{const lines=id=>[...new Set($(id).value.split("\n").map(x=>tidy(x)).filter(Boolean))],T=lines("at"),P=lines("ap"),[m,b,i]=["am","ab","ai"].map(x=>Math.floor(+$(x).value));
+  on("go",()=>{if(!requireHost())return;const lines=id=>[...new Set($(id).value.split("\n").map(x=>tidy(x)).filter(Boolean))],T=lines("at"),P=lines("ap"),[m,b,i]=["am","ab","ai"].map(x=>Math.floor(+$(x).value));
    if(T.length<2||!P.length)return $("err").textContent="Add at least 2 teams and 1 player.";
    if(!(b>0&&i>0&&m>=b))return $("err").textContent="Use positive numbers, with points at least equal to the base price.";
    data[key]={teams:T.map(n=>({n,left:m,squad:[]})),q:P,unsold:[],base:b,inc:i,bids:[]};redo()});return}
@@ -529,6 +563,7 @@ function auction(){t=null;if(game==="b")mark("bauc-legacy");const key=game==="b"
  else if(a.unsold.length)on("again",()=>{a.q=a.unsold;a.unsold=[];redo()})}
 
 function setup(){
+ if(!requireHost())return;
  const d={name:"",count:8,must:false,teams:[],logo:""};
  const q=s=>shell.querySelector(s),all=s=>[...shell.querySelectorAll(s)];
  const clean=v=>v.replace(/[<>&]/g,"").trim();
@@ -570,6 +605,7 @@ function setup(){
   each("edit",i=>teamStep(+i));
   on("bk",()=>teamStep(d.count-1));
   on("nx",()=>{
+   if(!requireHost())return;
    if(new Set(list.map(x=>x.name.toLowerCase())).size<list.length)return err("Team names must be different.");
    if(d.must&&list.some(x=>incomplete(x.roster,true)))return err("Some teams are missing player details. Tap them to edit.");
    const teams=list.map(x=>{const roster=x.roster.filter(p=>p.n||p.g);const coach=x.coach||{};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
@@ -640,12 +676,13 @@ function readTeam(must){
 const asTeam=x=>{const roster=(Array.isArray(x.roster)?x.roster:[]).slice(0,7).map(p=>({n:tidy(p&&p.n),g:tidy(p&&p.g,24),...Object.fromEntries(extra().map(([k])=>[k,tidy(p&&p[k],60)]))}));const coach={n:tidy(x.coach&&x.coach.n),g:tidy(x.coach&&x.coach.g,24)};return{name:tidy(x.name,24),logo:okLogo(x.logo),roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}};
 const inv=id=>fb.db.collection("invites").doc(id);
 async function openLink(d){
+ if(!requireHost())return;
  if(!fb)return alert("Invite links work only on the live website.");
  try{const r=fb.db.collection("invites").doc();
   await r.set({owner:fb.auth.currentUser.uid,name:d.name,must:d.must,level:d.level,open:true});
   t={name:d.name,logo:d.logo||"",teams:[],count:d.count,slots:null,invite:r.id,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();lobby()}
  catch(e){alert("Could not create the link. Publish the new Firestore rules first. "+e.message)}}
-function lobby(){mark("t:"+data.list.indexOf(t));LV=t.level||"open";
+function lobby(){if(!requireHost())return;mark("t:"+data.list.indexOf(t));LV=t.level||"open";
  const link=location.origin+location.pathname+"?join="+t.invite,full=t.teams.length>=t.count;
  show(`<div class="panel">${tLogoField(t.logo)}<button id="home">DASHBOARD</button><h2>Team invite link</h2><input id="lnk" readonly value="${esc(link)}"><button id="copy">COPY TEAM INVITE LINK</button><p class="muted">Send it to team owners or coaches. Player details are ${t.mustPlayers?"compulsory":"optional"}.</p></div>
  <div class="panel"><h2>Waiting for approval</h2><div id="pend"><p class="muted">Loading…</p></div></div>
@@ -793,11 +830,11 @@ const AGENT_COL={astra:"#8b4dff",breach:"#e8742c",brimstone:"#e2662b",chamber:"#
 const akey=n=>String(n||"").toLowerCase().replace(/[^a-z]/g,"");
 function screenPage(id){const u=new URL("auction-screen.html",location.href);u.searchParams.set("screen",id);if(new URLSearchParams(location.search).get("lp")==="1")u.searchParams.set("lp","1");location.replace(u.href)}
 
-async function vauction(mode="v"){const bg=mode==="b",key=bg?"bauc":"vauc",again=()=>vauction(mode);game=mode;mark(key);apage(bg?"BGMI player auction":"Player auction",true,mode);
+async function vauction(mode="v"){if(!requireHost())return;const bg=mode==="b",key=bg?"bauc":"vauc",again=()=>vauction(mode);game=mode;mark(key);apage(bg?"BGMI player auction":"Player auction",true,mode);
  if(!fb)return paint('<div class="panel"><p>The live auction needs Firebase. Open your live website.</p></div>');
  if(!data[key]){paint(`<div class="panel"><h2>New ${bg?"BGMI ":""}auction</h2><input id="an" maxlength="40" placeholder="Tournament name">${[["sq",bg?"Squad size (including reserves)":"Players per team",bg?4:5],["pu","Points per team",50000],["ig","IGL cost",5000],["bp","Base price",1000],["in","Bid increase",500],["sc","Seconds per bid",15]].map(([i,l,v])=>`<label>${l}</label><input id="${i}" type="number" value="${v}">`).join("")}<label>Player entries close (optional)</label><input id="ut" type="datetime-local"><p class="muted">Entries also close when the first player goes to auction.</p><label class="sw"><input id="cl" type="checkbox"><span>College tournament (ask registration number)</span></label><p class="err" id="err"></p><button id="go">CREATE LINKS</button>${bg&&data.bauction?'<button id="legacyauc">OPEN EXISTING MANUAL AUCTION</button>':""}</div>`);
   if(bg&&data.bauction)on("legacyauc",()=>{game="b";auction()});
-  on("go",async()=>{const [squad,purse,igl,base,inc,secs]=["sq","pu","ig","bp","in","sc"].map(i=>Math.floor(+val_(i))),name=tidy(val_("an"),40),until=val_("ut")?new Date(val_("ut")).getTime():0;
+  on("go",async()=>{if(!requireHost())return;const [squad,purse,igl,base,inc,secs]=["sq","pu","ig","bp","in","sc"].map(i=>Math.floor(+val_(i))),name=tidy(val_("an"),40),until=val_("ut")?new Date(val_("ut")).getTime():0;
    if(until&&until<=Date.now())return $("err").textContent="Choose a closing time in the future.";
    if(!name||![squad,purse,igl,base,inc,secs].every(Number.isSafeInteger)||!(squad>1&&(!bg||squad>=4&&squad<=6)&&base>0&&inc>0&&secs>4&&igl>=0&&purse>=Math.max(igl+(squad-1)*base,squad*base)))return $("err").textContent="Check the name and numbers. "+(bg?"Choose a squad size of 4–6. ":"")+"The budget must cover the IGL and a full squad.";
    try{$("go").disabled=true;const col=fb.db.collection("auctions"),auto=col.doc(),r=bg?col.doc("bgmi_"+auto.id):auto;await r.set({owner:fb.auth.currentUser.uid,name,open:true,until,started:false,ended:false,college:$("cl").checked,squad,purse,igl,base,inc,secs,teams:{},sold:{},unsold:[],lot:null,last:null});data[key]=r.id;save();again()}
@@ -844,7 +881,7 @@ async function vauction(mode="v"){const bg=mode==="b",key=bg?"bauc":"vauc",again
    on("undo",()=>{const l=A.last,x=A.teams[l.tid];x.squad=x.squad.filter(s=>s.id!==l.pid);x.left+=l.price;delete A.sold[l.pid];A.last=null;put()});
    on("again",()=>{A.unsold=[];put()});
   }};
- const makeT=async()=>{if(Object.values(A.teams).some(x=>slotsLeft(A,x)>0)&&!await sure("Some squads are not full. Create the tournament anyway?"))return;
+ const makeT=async()=>{if(!requireHost())return;if(Object.values(A.teams).some(x=>slotsLeft(A,x)>0)&&!await sure("Some squads are not full. Create the tournament anyway?"))return;
     if(bg){const L=data.bgmi||(data.bgmi=[]),existing=L.findIndex(x=>x.auctionId===id);if(existing>=0){bview(existing);return}
      const rosters=Object.values(A.teams).map(x=>({name:x.name,logo:x.logo||"",coach:x.coach||"",players:x.squad.map(y=>({ign:y.n,role:P[y.id]?.role||"",price:y.p,igl:y.id===x.iglId}))}));
      if(rosters.length<2||rosters.length>16)return alert("BGMI needs 2–16 accepted teams.");
@@ -877,7 +914,7 @@ function loseOf(x,G,id){const a=val(x,G,G.M[id].a),b=val(x,G,G.M[id].b);if(a===n
 const champion=x=>{if(!x.slots)return null;const G=graph(x);return winOf(x,G,G.last)??null};
 function seeded(x){let o=[1,2];while(o.length<x.teams.length){const n=o.length*2+1;o=o.flatMap(v=>[v,n-v])}x.slots=o.map(v=>v<=x.teams.length?x.seeds[v-1]:null)}
 
-function bracket(){if(!t.slots)return lobby();
+function bracket(){if(!requireHost())return;if(!t.slots)return lobby();
  mark("t:"+data.list.indexOf(t));
  const G=graph(t),done=champion(t)!==null,locked=Object.keys(t.w).length||Object.keys(t.m).length,dbl=t.fmt==="double";
  if(!t.seeds||t.seeds.length!==t.teams.length)t.seeds=t.teams.map((_,i)=>i);
@@ -913,7 +950,7 @@ function party(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return
  for(let i=0;i<90;i++){const d=document.createElement("i");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=["#ff4655","#ffb347","#1fd6c8","#f4c75b","#fff"][i%5];document.body.append(d);
   d.animate([{transform:"translateY(0) rotate(0)"},{transform:`translate(${Math.random()*160-80}px,105vh) rotate(${Math.random()*900}deg)`}],{duration:1800+Math.random()*1600,delay:Math.random()*500,easing:"cubic-bezier(.3,.5,.7,1)",fill:"both"}).onfinish=()=>d.remove()}}
 
-function play(k){mark(`play:${data.list.indexOf(t)}:${k}`);const G=graph(t),s=t.m[k],ids=[val(t,G,G.M[k].a),val(t,G,G.M[k].b)];
+function play(k){if(!requireHost())return;mark(`play:${data.list.indexOf(t)}:${k}`);const G=graph(t),s=t.m[k],ids=[val(t,G,G.M[k].a),val(t,G,G.M[k].b)];
  shell.hidden=true;app.hidden=back.hidden=false;
  [0,1].forEach(i=>{const el=$("team"+(i+1));el.value=t.teams[ids[i]].name;el.readOnly=true;el.title=t.teams[ids[i]].players||""});
  logos=ids.map(i=>okLogo(t.teams[i].logo));
@@ -960,7 +997,7 @@ new MutationObserver(keep).observe(document.body,{subtree:true,childList:true,at
 on("back",()=>{keep();bracket()});
 const join=new URLSearchParams(location.search).get("join");
 const Q=new URLSearchParams(location.search),pub=[["player",playerPage],["team",teamPage],["screen",screenPage]].find(([k])=>Q.get(k));
-if(pub)pub[1](Q.get(pub[0]));else if(join)joinPage(join);else if(fb){signIn();fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(u)})}
+if(pub)pub[1](Q.get(pub[0]));else if(join)joinPage(join);else if(fb){signIn();fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(u);else{hostUID=null;unsub&&unsub();unsub=ref=null;if(user){user=data=null;signIn()}}})}
 else{const u=sessionStorage.getItem("vt_user");u?enter(u):signIn()}
 })();
 </script>
@@ -1144,4 +1181,11 @@ body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https:/
 #shell canvas#standingsCanvas:fullscreen{width:100%;height:100%;object-fit:contain;background:#0a100e}
 #shell .tbrand-bracket{max-width:600px;margin:0 auto 12px}
 @media(max-width:600px){#shell .tlogo-preview-box{width:60px;height:60px}#shell .tlogo-controls label.tlogo-pick,#shell .tlogo-controls button.tlogo-remove{padding:8px;font-size:11px}#shell .standings-head h2{font-size:28px}#shell .poster-panel{padding:12px}}
+</style>
+
+<style>
+#shell .hosting-notice{padding:14px 17px;margin:12px 0 0;border:1px solid #ffffff33;border-left:3px solid #edb849;background:rgba(12,20,30,.82);border-radius:6px;text-align:left;max-width:600px}
+#shell .hosting-notice b{display:block;color:#f3d489;font-size:16px;margin-bottom:4px}
+#shell .hosting-notice span{display:block;color:#d3d9e3;font-size:13px;line-height:1.5}
+#shell .vm button:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.8)}
 </style>
