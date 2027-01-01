@@ -604,78 +604,97 @@ async function playerPage(id){apage("Player registration");
 
 async function teamPage(id){apage("Team registration");
  let A;try{A=(await aref(id).get()).data()}catch(e){}
- if(!A||!A.open)return paint('<div class="panel"><p>Registration is closed. Ask the organiser.</p></div>');
- paint(`<div class="panel wz"><h2>${esc(A.name)}</h2><input id="tn" maxlength="24" placeholder="Team name">${logoField()}<input id="co" maxlength="30" placeholder="Coach name (optional)"><input id="ig" maxlength="24" placeholder="IGL's in-game name, e.g. ikarix#9320"><button id="chk">FIND IGL</button><div id="found"></div><p class="muted">The IGL costs ${A.igl} points from your ${A.purse}.</p><p class="err" id="err" role="alert"></p><button id="send" disabled>REGISTER TEAM</button></div>`);
+ if(!A)return paint('<div class="panel"><p>This auction link is not working. Ask the organiser.</p></div>');
+ let started=false;
+ asubs.push(fb.auth.onAuthStateChanged(async u=>{
+  if(!u){if(!$("le"))teamLogin(A);return}
+  if(!u.emailVerified||started)return;started=true;
+  try{if((await aref(id).collection("teams").doc(u.uid).get()).exists)bidView(id,u.uid);else teamForm_(id,u.uid)}
+  catch(e){started=false;paint('<div class="panel"><p>Could not load your team. Check your connection and reload.</p></div>')}}))}
+
+const outBtn='<button id="tout">SIGN OUT</button>';
+const outBind=()=>on("tout",async()=>{await fb.auth.signOut();location.reload()});
+
+function teamLogin(A){paint(`<div class="panel wz"><h2>${esc(A.name)}</h2><p class="muted">Team owners: sign in to register your team and bid. Use the same account on auction day.</p><input id="le" type="email" placeholder="Your email" autocomplete="email"><input id="lp" type="password" placeholder="Password (6 or more characters)"><p class="err" id="err" role="alert"></p><div class="tools"><button id="lin">SIGN IN</button><button id="lreg">CREATE ACCOUNT</button><button id="lg">CONTINUE WITH GOOGLE</button></div></div>`);
+ const say=m=>{if($("err"))$("err").textContent=m},go=reg=>cloudGo(reg,val_("le"),$("lp").value,say);
+ on("lin",()=>go(false));on("lreg",()=>go(true));
+ on("lg",()=>fb.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say(e.message)))}
+
+async function teamForm_(id,uid){
+ const A=(await aref(id).get()).data();
+ if(!A.open){paint(`<div class="panel"><p>Registration is closed. If you already registered, sign in with that account.</p>${outBtn}</div>`);return outBind()}
+ paint(`<div class="panel wz"><h2>${esc(A.name)}</h2><input id="tn" maxlength="24" placeholder="Team name">${logoField()}<input id="co" maxlength="30" placeholder="Coach name (optional)"><input id="ig" maxlength="24" placeholder="IGL's in-game name (optional)"><button id="chk">FIND IGL</button><div id="found"></div><p class="muted">If you add an IGL, it costs ${A.igl} points from your ${A.purse}.</p><p class="err" id="err" role="alert"></p><button id="send">REGISTER TEAM</button>${outBtn}</div>`);
+ outBind();
  let igl=null;const say=m=>$("err").textContent=m;
- $("ig").oninput=()=>{igl=null;$("send").disabled=true;$("found").innerHTML=""};
+ $("ig").oninput=()=>{igl=null;$("found").innerHTML=""};
  on("chk",async()=>{say("");const k=pid(val_("ig"));if(!k)return say("Enter the IGL's in-game name.");
   const d=await aref(id).collection("players").doc(k).get(),now=(await aref(id).get()).data();
   if(!d.exists)return say("No registered player found with this IGN. The IGL must register as a player first.");
   if(Object.values(now.teams||{}).some(x=>x.iglId===k))return say("This IGL is already in another team.");
-  igl={k,p:d.data()};$("found").innerHTML=card(igl.p);$("send").disabled=false});
- on("send",async()=>{const name=tidy(val_("tn"),24);if(!name||!igl)return say("Enter the team name and find your IGL.");
-  $("send").disabled=true;const key=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""),r=aref(id).collection("teams").doc();
-  try{await r.set({name,logo:getLogo(),coach:tidy(val_("co")),iglId:igl.k,key});
-   const link=`${location.origin}${location.pathname}?bid=${id}.${r.id}.${key}`;
-   paint(`<div class="panel"><h2>Team sent for approval</h2><p>Save this private bidding link. Anyone who has it can bid for your team.</p><input readonly value="${esc(link)}" id="bl"></div>`)}
+  igl={k,p:d.data()};$("found").innerHTML=card(igl.p)});
+ on("send",async()=>{const name=tidy(val_("tn"),24);if(!name)return say("Enter the team name.");
+  if(val_("ig")&&!igl)return say("Press FIND IGL to confirm, or clear the IGL box.");
+  $("send").disabled=true;
+  try{await aref(id).collection("teams").doc(uid).set({name,logo:getLogo(),coach:tidy(val_("co")),iglId:igl?igl.k:""});bidView(id,uid)}
   catch(e){$("send").disabled=false;say("Could not register. Registration may have closed.")}})}
 
 const slotsLeft=(A,x)=>A.squad-x.squad.length;
 const maxBid=(A,x)=>x.left-(slotsLeft(A,x)-1)*A.base;
 const nextBid=A=>A.lot.by?A.lot.bid+A.inc:A.base;
 const canBid=(A,tid)=>{const x=A.teams[tid];return !!(A.lot&&!A.lot.paused&&x&&A.lot.by!==tid&&slotsLeft(A,x)>0&&nextBid(A)<=maxBid(A,x))};
-const squads=(A)=>`<div class="cards">${Object.values(A.teams).map(x=>`<article>${img(x.logo)}<h3>${esc(x.name)}</h3><p><b>${x.left}</b> points · ${x.squad.length}/${A.squad}</p>${x.squad.map(s=>`<p>${esc(s[0])}: ${s[1]}</p>`).join("")}</article>`).join("")}</div>`;
+const squads=(A)=>`<div class="cards">${Object.values(A.teams).map(x=>`<article>${img(x.logo)}<h3>${esc(x.name)}</h3><p><b>${x.left}</b> points · ${x.squad.length}/${A.squad}</p>${x.squad.map(s=>`<p>${esc(s.n)}: ${s.p}</p>`).join("")}</article>`).join("")}</div>`;
 
-async function bidPage(arg){const [id,tid,key]=arg.split(".");apage("Live bidding");
+function bidView(id,tid){shell.querySelector("h1").textContent="Live bidding";
  let A,p,seen="",left=0;const draw=()=>{if(!A)return;const x=A.teams[tid];
-  if(!x)return paint('<div class="panel"><p>Waiting for the organiser to approve your team.</p></div>');
-  paint(`<div class="panel lot"><h2>${esc(x.name)}</h2><p>${x.left} points · ${slotsLeft(A,x)} slots left</p>${A.lot?card(p)+`<div class="price">${A.lot.by?A.lot.bid:A.base}</div><p>${A.lot.by?"Highest: "+esc(A.teams[A.lot.by].name):"No bids yet"} · <span id="cd">${A.lot.paused?"Paused":left+"s"}</span></p><button id="bid" ${canBid(A,tid)?"":"disabled"}>BID ${nextBid(A)}</button>`:"<p>Waiting for the next player.</p>"}</div>${squads(A)}`);
-  if(A.lot)on("bid",()=>{$("bid").disabled=true;aref(id).collection("bids").add({tid,key,pid:A.lot.pid,amt:nextBid(A)}).catch(()=>alert("Bid not sent. Check your connection."))})};
+  if(!x)return paint('<div class="panel"><p>Waiting for the organiser to approve your team.</p>'+outBtn+'</div>'),outBind();
+  paint(`<div class="panel lot"><h2>${esc(x.name)}</h2><p>${x.left} points · ${slotsLeft(A,x)} slots left</p>${A.lot?card(p)+`<div class="price">${A.lot.by?A.lot.bid:A.base}</div><p>${A.lot.by?"Highest: "+esc(A.teams[A.lot.by].name):"No bids yet"} · <span id="cd">${A.lot.paused?"Paused":left+"s"}</span></p><button id="bid" ${canBid(A,tid)?"":"disabled"}>BID ${nextBid(A)}</button>`:"<p>Waiting for the next player.</p>"}</div>${squads(A)}${outBtn}`);outBind();
+  if(A.lot)on("bid",()=>{$("bid").disabled=true;aref(id).collection("bids").add({tid,pid:A.lot.pid,amt:nextBid(A)}).catch(()=>alert("Bid not sent. Check your connection."))})};
  asubs.push(aref(id).onSnapshot(async d=>{A=d.data();if(!A)return paint('<div class="panel"><p>This auction no longer exists.</p></div>');
   if(A.lot){const s=A.lot.pid+A.lot.n;if(s!==seen){if(!p||p.k!==A.lot.pid)p={k:A.lot.pid,...(await aref(id).collection("players").doc(A.lot.pid).get()).data()};seen=s;left=A.secs}}draw()}));
+ asubs.push(aref(id).collection("teams").doc(tid).onSnapshot(d=>{if(!d.exists&&!d.metadata.fromCache)location.reload()}));
  atick=setInterval(()=>{if(A?.lot&&!A.lot.paused&&left>0&&$("cd"))$("cd").textContent=--left+"s"},1000)}
 
 async function vauction(){game="v";apage("Player auction",true);
  if(!fb)return paint('<div class="panel"><p>The live auction needs Firebase. Open your live website.</p></div>');
  if(!data.vauc){paint(`<div class="panel"><h2>New auction</h2><input id="an" maxlength="40" placeholder="Tournament name">${[["sq","Players per team",5],["pu","Points per team",50000],["ig","IGL cost",5000],["bp","Base price",1000],["in","Bid increase",500],["sc","Seconds per bid",15]].map(([i,l,v])=>`<label>${l}</label><input id="${i}" type="number" value="${v}">`).join("")}<label class="sw"><input id="cl" type="checkbox"><span>College tournament (ask registration number)</span></label><p class="err" id="err"></p><button id="go">CREATE LINKS</button></div>`);
   on("go",async()=>{const [squad,purse,igl,base,inc,secs]=["sq","pu","ig","bp","in","sc"].map(i=>Math.floor(+val_(i))),name=tidy(val_("an"),40);
-   if(!name||!(squad>1&&base>0&&inc>0&&secs>4&&igl>=0&&purse>=igl+(squad-1)*base))return $("err").textContent="Check the name and numbers. The budget must cover the IGL and a full squad.";
+   if(!name||!(squad>1&&base>0&&inc>0&&secs>4&&igl>=0&&purse>=Math.max(igl+(squad-1)*base,squad*base)))return $("err").textContent="Check the name and numbers. The budget must cover the IGL and a full squad.";
    try{const r=fb.db.collection("auctions").doc();await r.set({owner:fb.auth.currentUser.uid,name,open:true,college:$("cl").checked,squad,purse,igl,base,inc,secs,teams:{},sold:{},unsold:[],lot:null,last:null});data.vauc=r.id;save();vauction()}
    catch(e){$("err").textContent="Could not create it. Publish the new Firestore rules first. "+e.message}});return}
  const id=data.vauc,r=aref(id);let A,P={},T={},R={},end=0,first=true;
  const put=()=>{r.update({teams:A.teams,sold:A.sold,unsold:A.unsold,lot:A.lot,last:A.last,open:A.open}).catch(()=>alert("Could not save. Check your connection."));draw()};
- const pool=()=>Object.keys(P).filter(k=>P[k].status==="ok"&&!A.sold[k]&&!A.unsold.includes(k));
+ const pool=()=>Object.keys(P).filter(k=>P[k].status==="ok"&&!A.sold[k]&&!A.unsold.includes(k)&&!Object.values(T).some(x=>x.iglId===k));
  const bid=tid=>{if(!canBid(A,tid))return;A.lot={...A.lot,bid:nextBid(A),by:tid,n:A.lot.n+1};end=Date.now()+A.secs*1000;put()};
- const close=()=>{const l=A.lot;if(!l)return;if(l.by){const x=A.teams[l.by];x.left-=l.bid;x.squad.push([P[l.pid].ign,l.bid,l.pid]);A.sold[l.pid]=l.by;A.last={pid:l.pid,tid:l.by,price:l.bid}}else A.unsold.push(l.pid);A.lot=null;put()};
+ const close=()=>{const l=A.lot;if(!l)return;if(l.by){const x=A.teams[l.by];x.left-=l.bid;x.squad.push({n:P[l.pid].ign,p:l.bid,id:l.pid});A.sold[l.pid]=l.by;A.last={pid:l.pid,tid:l.by,price:l.bid}}else A.unsold.push(l.pid);A.lot=null;put()};
  const draw=()=>{if(!A||!$("au"))return;const base=`${location.origin}${location.pathname}?`,ok=Object.values(P).filter(p=>p.status==="ok").length,wait=Object.entries(P).filter(([,p])=>p.status==="pending"),req=Object.entries(T).filter(([k])=>!A.teams[k]),regs=Object.values(R).map(x=>(x.reg||"").toLowerCase());
   paint(`<div class="panel"><h2>${esc(A.name)}</h2><label>Player link</label><input readonly value="${esc(base+"player="+id)}"><label>Team link</label><input readonly value="${esc(base+"team="+id)}"><p class="muted">${ok} approved players: enough for ${Math.floor(ok/A.squad)} teams of ${A.squad}. Keep this screen open during bidding.</p><div class="tools"><button id="reg">${A.open?"CLOSE":"OPEN"} REGISTRATION</button><button id="wipe">NEW AUCTION</button></div></div>
   <div class="panel lot">${A.lot?card(P[A.lot.pid])+`<div class="price">${A.lot.by?A.lot.bid:A.base}</div><p>${A.lot.by?"Highest: <b>"+esc(A.teams[A.lot.by].name)+"</b>":"No bids yet"} · <span id="cd"></span></p><div class="tools">${Object.entries(A.teams).map(([k,x])=>`<button data-bid="${k}" ${canBid(A,k)?"":"disabled"}>${esc(x.name)} +${nextBid(A)}</button>`).join("")}</div><div class="tools"><button id="pause">${A.lot.paused?"RESUME":"PAUSE"}</button><button id="sell">${A.lot.by?"SELL NOW":"MARK UNSOLD"}</button></div>`
    :`<h2>${pool().length} players waiting</h2><div class="tools"><button id="next" ${Object.keys(A.teams).length>1&&pool().length?"":"disabled"}>NEXT PLAYER</button><button id="undo" ${A.last?"":"disabled"}>UNDO LAST SALE</button><button id="again" ${A.unsold.length?"":"disabled"}>BRING BACK UNSOLD (${A.unsold.length})</button><button id="make" ${Object.keys(A.teams).length>1?"":"disabled"}>CREATE TOURNAMENT</button></div>`}</div>
   ${squads(A)}
-  <div class="panel"><h2>Team requests</h2>${req.map(([k,x])=>`<div class="row"><span>${img(x.logo)} <b>${esc(x.name)}</b><br><small>IGL: ${esc(P[x.iglId]?.ign||x.iglId)}</small></span><span><button data-tok="${k}">ACCEPT</button><button data-tno="${k}">REJECT</button></span></div>`).join("")||'<p class="muted">None.</p>'}${Object.entries(A.teams).map(([k,x])=>`<button data-trm="${k}">REMOVE ${esc(x.name)}</button>`).join("")}</div>
+  <div class="panel"><h2>Team requests</h2>${req.map(([k,x])=>`<div class="row"><span>${img(x.logo)} <b>${esc(x.name)}</b><br><small>IGL: ${esc(P[x.iglId]?.ign||x.iglId||"none")}</small></span><span><button data-tok="${k}">ACCEPT</button><button data-tno="${k}">REJECT</button></span></div>`).join("")||'<p class="muted">None.</p>'}${Object.entries(A.teams).map(([k,x])=>`<button data-trm="${k}">REMOVE ${esc(x.name)}</button>`).join("")}</div>
   <div class="panel"><h2>Players to approve (${wait.length})</h2>${wait.map(([k,p])=>{const g=(R[k]?.reg||"");return card(p,`${g?`<p>Reg. no: ${esc(g)}${regs.filter(x=>x===g.toLowerCase()).length>1?" (DUPLICATE)":""}</p>`:""}<button data-pok="${esc(k)}">APPROVE</button><button data-pno="${esc(k)}">REJECT</button>`)}).join("")}</div>`);
   on("reg",()=>{A.open=!A.open;put()});
   on("wipe",async()=>{if(await sure("Leave this auction and start a new one? Its links will stop working for you.")){r.update({open:false,lot:null}).catch(()=>{});delete data.vauc;save();vauction()}});
   each("pok",k=>r.collection("players").doc(k).update({status:"ok"}));
   each("pno",async k=>{if(await sure("Reject this player?")){await r.collection("private").doc(k).delete();await r.collection("players").doc(k).delete()}});
-  each("tok",k=>{const x=T[k],p=P[x.iglId];
-   if(!p||p.status!=="ok")return alert("Approve the IGL as a player first.");
-   if(A.sold[x.iglId]||A.lot?.pid===x.iglId)return alert("This IGL is already in a team or being auctioned.");
-   A.teams[k]={name:tidy(x.name,24),logo:okLogo(x.logo),coach:tidy(x.coach),iglId:x.iglId,left:A.purse-A.igl,squad:[[p.ign,A.igl,x.iglId]]};A.sold[x.iglId]=k;put()});
+  each("tok",k=>{const x=T[k],p=x.iglId?P[x.iglId]:null;
+   if(x.iglId){if(!p||p.status!=="ok")return alert("Approve the IGL as a player first.");
+    if(A.sold[x.iglId]||A.lot?.pid===x.iglId)return alert("This IGL is already in a team or being auctioned.")}
+   A.teams[k]={name:tidy(x.name,24),logo:okLogo(x.logo),coach:tidy(x.coach),iglId:x.iglId,left:A.purse-(p?A.igl:0),squad:p?[{n:p.ign,p:A.igl,id:x.iglId}]:[]};if(p)A.sold[x.iglId]=k;put()});
   each("tno",async k=>{if(await sure("Reject this team?"))r.collection("teams").doc(k).delete()});
-  each("trm",async k=>{if(A.lot)return alert("Finish the current player first.");if(await sure("Remove this team? Its players return to the auction.")){A.teams[k].squad.forEach(s=>delete A.sold[s[2]]);delete A.teams[k];A.last=null;r.collection("teams").doc(k).delete();put()}});
+  each("trm",async k=>{if(A.lot)return alert("Finish the current player first.");if(await sure("Remove this team? Its players return to the auction.")){A.teams[k].squad.forEach(s=>delete A.sold[s.id]);delete A.teams[k];A.last=null;r.collection("teams").doc(k).delete();put()}});
   if(A.lot){each("bid",bid);on("pause",()=>{A.lot={...A.lot,paused:!A.lot.paused,n:A.lot.n+1};end=Date.now()+A.secs*1000;put()});on("sell",close)}
   else{on("next",()=>{const q=pool();A.lot={pid:q[Math.floor(Math.random()*q.length)],bid:0,by:null,n:0,paused:false};end=Date.now()+A.secs*1000;put()});
-   on("undo",()=>{const l=A.last,x=A.teams[l.tid];x.squad=x.squad.filter(s=>s[2]!==l.pid);x.left+=l.price;delete A.sold[l.pid];A.last=null;put()});
+   on("undo",()=>{const l=A.last,x=A.teams[l.tid];x.squad=x.squad.filter(s=>s.id!==l.pid);x.left+=l.price;delete A.sold[l.pid];A.last=null;put()});
    on("again",()=>{A.unsold=[];put()});
    on("make",async()=>{if(Object.values(A.teams).some(x=>slotsLeft(A,x)>0)&&!await sure("Some squads are not full. Create the tournament anyway?"))return;
-    const teams=Object.values(A.teams).map(x=>{const roster=x.squad.map(s=>({n:P[s[2]]?.name||s[0],g:s[0]})),coach={n:x.coach,g:""};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
+    const teams=Object.values(A.teams).map(x=>{const roster=x.squad.map(s=>({n:P[s.id]?.name||s.n,g:s.n})),coach={n:x.coach,g:""};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
     let size=2;while(size<teams.length)size*=2;let n=0;const slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<size-teams.length?null:n++);
     t={name:A.name,teams,slots,maps:[...activeMaps],w:{},m:{}};data.list.unshift(t);save();bracket()})}};
  const watch=(name,set)=>asubs.push(r.collection(name).onSnapshot(s=>{set(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));draw()}));
  asubs.push(r.onSnapshot(d=>{if(!d.exists)return;A=d.data();if(first&&A.lot){A.lot.paused=true;r.update({lot:A.lot})}first=false;draw()}));
  watch("players",v=>P=v);watch("teams",v=>T=v);watch("private",v=>R=v);
- asubs.push(r.collection("bids").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type!=="added"||!A)return;const b=c.doc.data();if(A.lot&&b.pid===A.lot.pid&&b.amt===nextBid(A))bid(b.tid);c.doc.ref.delete()})));
+ asubs.push(r.collection("bids").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type!=="added"||!A)return;const b=c.doc.data();if(A.lot&&b.pid===A.lot.pid&&b.amt===nextBid(A)&&A.teams[b.tid])bid(b.tid);c.doc.ref.delete()})));
  atick=setInterval(()=>{if(!A?.lot||!$("cd"))return;const s=Math.ceil((end-Date.now())/1000);$("cd").textContent=A.lot.paused?"Paused":Math.max(0,s)+"s";if(!A.lot.paused&&s<=0)close()},500)}
 
 function graph(x){
@@ -778,7 +797,7 @@ function keep(){if(!t)return;
 new MutationObserver(keep).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
 on("back",()=>{keep();bracket()});
 const join=new URLSearchParams(location.search).get("join");
-const Q=new URLSearchParams(location.search),pub=[["player",playerPage],["team",teamPage],["bid",bidPage]].find(([k])=>Q.get(k));
+const Q=new URLSearchParams(location.search),pub=[["player",playerPage],["team",teamPage]].find(([k])=>Q.get(k));
 if(pub)pub[1](Q.get(pub[0]));else if(join)joinPage(join);else if(fb){signIn();fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(u)})}
 else{const u=sessionStorage.getItem("vt_user");u?enter(u):signIn()}
 })();
