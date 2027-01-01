@@ -427,58 +427,120 @@ function posterImage(src){return new Promise(resolve=>{if(!okLogo(src))return re
  const timer=setTimeout(()=>finish(null),2500);im.onload=()=>finish(im);im.onerror=()=>finish(null);im.src=src})}
 function posterLogo(g,image,x,y,w,h){if(!image)return;const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;if(!iw||!ih)return;
  const scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;g.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
-function posterText(g,str,x,y,max,size,color="#f4f6f2",weight=700,align="left"){
- const text=String(str??"");let n=size;g.fillStyle=color;g.textAlign=align;g.textBaseline="middle";g.font=`${weight} ${n}px Arial, sans-serif`;
- while(n>16&&g.measureText(text).width>max){n-=1;g.font=`${weight} ${n}px Arial, sans-serif`}
- g.fillText(text,x,y,max);
-}
 function paintStandingsPoster(canvas,x,rows,images){
  const {width:W,height:H}=STANDINGS_POST_SIZE;canvas.width=W;canvas.height=H;
  const g=canvas.getContext("2d");if(!g)throw Error("Image export is not supported on this device.");
- const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
- const line=(x,y,w,c)=>rect(x,y,w,1,c);
- const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#1b251f");bg.addColorStop(.43,"#111814");bg.addColorStop(1,"#0a100e");
- rect(0,0,W,H,bg);rect(0,0,12,H,"#edb849");rect(12,0,1068,8,"#edb849");
- const hero=images[0],titleX=hero?206:52,titleW=hero?822:976;
- if(hero){rect(52,45,128,128,"#252d26");posterLogo(g,hero,60,53,112,112)}
- posterText(g,"BGMI  /  POINTS TABLE",titleX,62,titleW,27,"#edb849",700);
- posterText(g,x.name,titleX,114,titleW,59,"#f5f6f3",800);
- const m=x.matches.length;
- posterText(g,`${m} MATCH${m===1?"":"ES"} PLAYED   •   ${rows.length} TEAMS`,titleX,168,titleW,24,"#c0c9be",600);
- line(52,204,976,"#59644c");
- const n=Math.max(1,rows.length),rowH=Math.max(50,Math.min(180,Math.floor(938/n))),bodyH=n*rowH;
- // Keep shorter tables centred on the portrait; all 16 teams fit without scrolling.
- const top=244+Math.floor(Math.max(0,938-bodyH)/2),header=52,bodyTop=top+header;
- rect(52,top,976,header,"#364038");
- rect(52,top,5,header,"#edb849");
- const cols=[["#",80,50],["TEAM",150,360],["WWCD",590,100],["PLACE",717,110],["FINISH",844,110],["TOTAL",970,108]];
- cols.forEach(([s,px,w],i)=>posterText(g,s,px,top+header/2,w,22,i===5?"#edb849":"#d2d9cf",700,i===1?"left":"center"));
+ const C={navy:"#071c37",blue:"#123fc2",ink:"#13263c",paper:"#f7f8f4",orange:"#ff713b",light:"#d3efff"};
+ const rect=(x,y,w,h,fill)=>{g.fillStyle=fill;g.fillRect(x,y,w,h)};
+ const poly=(pts,fill)=>{g.beginPath();g.moveTo(...pts[0]);for(const p of pts.slice(1))g.lineTo(...p);g.closePath();g.fillStyle=fill;g.fill()};
+ const line=(pts,fill,w=1)=>{g.beginPath();g.moveTo(...pts[0]);for(const p of pts.slice(1))g.lineTo(...p);g.strokeStyle=fill;g.lineWidth=w;g.stroke()};
+ const grad=(x,y,x2,y2,stops)=>{const b=g.createLinearGradient(x,y,x2,y2);for(const [k,v] of stops)b.addColorStop(k,v);return b};
+ const txt=(s,x,y,max,size,o={})=>{const t=String(s??"");g.fillStyle=o.color||C.ink;g.textAlign=o.align||"left";g.textBaseline="middle";
+   let n=size;const sf=()=>g.font=(o.italic?"italic ":"")+"700 "+n+"px "+(o.font==="body"?'"Hub Body",Arial,sans-serif':'"Hub Poster","Arial Narrow",Arial,sans-serif');sf();
+   while(n>13&&g.measureText(t).width>max){n--;sf()}g.fillText(t,x,y,max)};
+ const cut=(x,y,w,h,c=12)=>[[x,y],[x+w-c,y],[x+w,y+c],[x+w,y+h],[x+c,y+h],[x,y+h-c]];
+ const strokeBox=(pts,col,w)=>line([...pts,pts[0]],col,w);
+ // Angled royal-blue arena backdrop, with subtle print grain and halftone.
+ rect(0,0,W,H,grad(0,0,W,H,[[0,"#0b2d7b"],[.24,"#144ed5"],[.54,"#1b6bea"],[.84,"#1246bc"],[1,"#071d5d"]]));
+ poly([[0,0],[641,0],[0,397]],"#09255a35");
+ poly([[1080,0],[1080,430],[625,178]],"#64c9ff29");
+ poly([[1080,45],[1080,90],[620,294],[542,294]],"#93dfff39");
+ poly([[0,1118],[0,1201],[474,938],[389,938]],C.orange);
+ poly([[1080,1061],[1080,1143],[627,1349],[439,1349]],"#60cbff42");
+ poly([[0,1234],[335,1079],[0,1280]],"#08296d88");
+ for(let i=0;i<7;i++)line([[880+i*31,0],[1080,111-i*4]],"#c9eaff25",1.5);
+ for(let j=0;j<34;j++)for(let i=0;i<37;i++){
+   let px=10+i*29,py=8+j*41;
+   if((px<120&&py>450)||(px>845&&py<270)||(px>925&&py>1220)){
+     g.fillStyle="#b2d9ff30";g.beginPath();g.arc(px,py,1.7,0,Math.PI*2);g.fill();
+   }
+ }
+ let seed=9171;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let i=0;i<65000;i++){const px=rng()*W,py=rng()*H;rect(px,py,0.6+rng()*1.8,0.6+rng()*1.8,rng()>.5?"#ffffff13":"#001e621c")}
+ // Header: tournament identity, editorial typography and actual match count.
+ rect(48,45,9,28,C.orange);
+ txt(x.name.toUpperCase(),70,59,760,28,{font:"body",color:"#dff4ff"});
+ txt("OVERALL",42,119,755,79,{color:"#f7f9f7",italic:true});
+ txt("STANDINGS",39,195,785,122,{color:"#ffffff",italic:true});
+ const hero=images[0];
+ if(hero){
+   const p=cut(868,42,168,178,17);poly(p,"#0a2869");strokeBox(p,"#9fddff",2);
+   posterLogo(g,hero,881,56,142,148);
+ }else{
+   const p=cut(868,42,168,178,17);poly(p,"#0a2869");strokeBox(p,"#9fddff",2);
+   txt("BGMI",951,122,137,55,{align:"center",color:"#e0f4ff",italic:true});
+ }
+ // A compact information strip; group and day are supplied by the organizer in this sample.
+ const meta=x.posterGroupDay||"OVERALL RESULTS";
+ const labelW=Math.min(420, Math.max(272,meta.length*22));
+ poly([[48,254],[48+labelW,254],[48+labelW+13,295],[48,295]],C.orange);
+ txt(meta.toUpperCase(),65,274,labelW-26,27,{font:"body",color:C.navy});
+ txt((x.posterStage||"BGMI").toUpperCase(),48+labelW+40,274,Math.min(330,790-(48+labelW+40)),27,{color:"#e6f5ff"});
+ txt(String(x.matches.length).padStart(2,"0")+" MATCHES",1034,274,210,27,{align:"right",color:"#f6faff"});
+ // Data grid, a paper-white contrasting block with subtle rows and no unnecessary boxes.
+ const L=48,R=1034,T=316,head=54;
+ const n=Math.max(1,rows.length),rh=Math.min(174,Math.floor(848/n)),tableH=head+rh*n,top=T+Math.floor(Math.max(0,848-rh*n)/2);
+ rect(L+7,top+9,R-L,tableH,"#09215188");
+ rect(L,top,R-L,head,C.navy);
+ const headings=[["RANK",97,80],["TEAM",183,330],["WWCD",585,100],["PLACE",718,106],["FINISH",843,102],["TOTAL",966,115]];
+ headings.forEach(([h,xx,max],i)=>txt(h,xx,top+head/2,max,27,{color:i===5?"#ffc3a8":"#eef5ff",align:i===1?"left":"center"}));
+ rect(920,top+head-4,R-920,4,C.orange);
  rows.forEach((r,i)=>{
-  const y=bodyTop+i*rowH,cy=y+rowH/2,isLeader=i===0&&m>0;
-  rect(52,y,976,rowH-3,isLeader?"#3b4028":i%2?"#19221d":"#222c24");
-  rect(52,y,5,rowH-3,isLeader?"#edb849":"#515b4d");
-  rect(913,y,115,rowH-3,isLeader?"#e7b64e":"#303b2c");
-  posterText(g,i+1,80,cy,51,Math.min(37,rowH*.57),isLeader?"#ffe3a0":"#aab7aa",800,"center");
-  const tile=Math.min(54,rowH-12),tx=126,ty=cy-tile/2,logo=images[i+1];
-  rect(tx,ty,tile,tile,isLeader?"#565b37":"#344037");
-  if(logo)posterLogo(g,logo,tx+2,ty+2,tile-4,tile-4);
-  else posterText(g,(r.name.trim().slice(0,2)||"—").toUpperCase(),tx+tile/2,cy,tile-8,Math.min(24,tile*.47),"#dce4d7",800,"center");
-  const nameX=tx+tile+15;
-  posterText(g,r.name,nameX,cy,525-nameX,Math.min(32,rowH*.56),"#f5f7f2",700);
-  [r.w,r.pp,r.k].forEach((v,j)=>posterText(g,v,[590,717,844][j],cy,110,Math.min(34,rowH*.58),"#e0e7dc",700,"center"));
-  posterText(g,r.pp+r.k,970,cy,104,Math.min(41,rowH*.69),isLeader?"#182019":"#f4d282",800,"center");
+   const yy=top+head+rh*i,cy=yy+rh/2,lead=i===0&&x.matches.length>0;
+   rect(L,yy,R-L,rh,lead?C.orange:(i%2?"#e9eff1":"#f7f8f4"));
+   rect(918,yy,R-918,rh,lead?"#ff8a55":i%2?"#d8e4eb":"#e4edf0");
+   if(lead)rect(L,yy,7,rh,C.navy);
+   const cc=lead?C.navy:C.ink;
+   txt(String(i+1).padStart(2,"0"),97,cy,70,Math.min(40,rh*.78),{align:"center",color:cc,italic:lead});
+   const sz=Math.min(70,rh-10),lx=151,ly=cy-sz/2,im=images[i+1];
+   if(im)posterLogo(g,im,lx,ly,sz,sz);
+   else{poly(cut(lx,ly,sz,sz,6),C.navy);txt(r.name.slice(0,2).toUpperCase(),lx+sz/2,cy,sz-4,Math.min(25,sz*.6),{align:"center",color:"#fff",italic:true})}
+   txt(r.name.toUpperCase(),lx+sz+13,cy,516-lx-sz-13,Math.min(43,rh*.65),{color:cc});
+   // A compact dinner mark only for squads with at least one win.
+   if(r.w>0){
+     g.save();g.translate(563,cy);g.rotate(-.53);
+     g.fillStyle=cc;g.beginPath();g.ellipse(0,-6,7.5,10,0,0,Math.PI*2);g.fill();
+     rect(-2.5,0,5,12,cc);
+     g.beginPath();g.arc(-3,12,3.4,0,Math.PI*2);g.arc(3,12,3.4,0,Math.PI*2);g.fill();g.restore();
+     txt("×"+r.w,600,cy,52,Math.min(31,rh*.66),{align:"center",color:cc});
+   }else txt("—",585,cy,75,25,{align:"center",color:lead?cc:"#8c9ba9"});
+   txt(r.pp,718,cy,100,Math.min(34,rh*.72),{align:"center",color:cc});
+   txt(r.k,843,cy,100,Math.min(34,rh*.72),{align:"center",color:cc});
+   txt(r.pp+r.k,976,cy,97,Math.min(40,rh*.78),{align:"center",color:cc,italic:lead});
+   if(i<rows.length-1)line([[L,yy+rh],[R,yy+rh]],lead?"#b14724":"#adbdc775",1);
  });
- line(52,1262,976,"#59644c");
- posterText(g,"PLACEMENT POINTS + FINISH POINTS = TOTAL",52,1302,976,23,"#c3cfc0",700);
+ // Footer carries context, not fake event sponsorship or branding.
+ const foot=1241;
+ line([[48,foot],[1034,foot]],"#93cfff",2);
+ rect(48,foot+16,5,23,C.orange);
+ txt("BGMI TOURNAMENT",65,foot+28,466,24,{font:"body",color:"#e9f5ff"});
+ txt(String(rows.length)+" TEAMS",1034,foot+28,469,24,{font:"body",color:"#e9f5ff",align:"right"});
+ txt("PLACEMENT + FINISH = TOTAL POINTS",48,1307,640,22,{font:"body",color:"#c2dfff"});
+ txt("ESPORTS HUB",1034,1307,265,25,{font:"body",color:"#f6fbff",align:"right"});
  return canvas;
 }
 async function bposter(n){if(!requireHost())return;game="b";t=null;mark("bposter:"+n);const x=data.bgmi[n],rows=bStandings(x);
- bshow(x.name,`<div class="panel poster-panel"><div class="standings-head"><h2>Instagram standings</h2><button id="backStandings">BACK TO POINTS TABLE</button></div><p class="muted">1080 × 1350 PNG · 4:5 portrait · Includes all ${rows.length} teams.</p><div class="tools poster-tools"><button id="downloadStandings" disabled>DOWNLOAD PNG</button><button id="fullscreenStandings" disabled>FULL SCREEN</button></div><p id="posterStatus" class="muted" role="status">Preparing image…</p><div class="poster-frame"><canvas id="standingsCanvas" role="img" aria-label="${esc(x.name)} standings after ${x.matches.length} matches" width="1080" height="1350"></canvas></div></div>`);
+ bshow(x.name,`<div class="panel poster-panel"><div class="standings-head"><h2>Instagram standings</h2><button id="backStandings">BACK TO POINTS TABLE</button></div><p class="muted">1080 × 1350 PNG · 4:5 portrait · Includes all ${rows.length} teams.</p><div class="poster-labels"><div><label for="posterGroupDay">Group / day (optional)</label><input id="posterGroupDay" maxlength="28" value="${esc(x.posterGroupDay||'')}" placeholder="Group A / Day 1"></div><div><label for="posterStage">Stage (optional)</label><input id="posterStage" maxlength="24" value="${esc(x.posterStage||'')}" placeholder="League stage"></div><button id="posterApply" disabled>UPDATE PREVIEW</button></div><div class="tools poster-tools"><button id="downloadStandings" disabled>DOWNLOAD PNG</button><button id="fullscreenStandings" disabled>FULL SCREEN</button></div><p id="posterStatus" class="muted" role="status">Preparing image…</p><div class="poster-frame"><canvas id="standingsCanvas" role="img" aria-label="${esc(x.name)} standings after ${x.matches.length} matches" width="1080" height="1350"></canvas></div></div>`);
  const canvas=$("standingsCanvas"),download=$("downloadStandings"),full=$("fullscreenStandings"),status=$("posterStatus");
  toTop();on("backStandings",()=>{bview(n);toTop()});if(!canvas.requestFullscreen)full.hidden=true;
  try{
-  const images=await Promise.all([x.logo,...rows.map(r=>r.logo)].map(posterImage));if(!canvas.isConnected)return;
-  paintStandingsPoster(canvas,x,rows,images);status.textContent="Ready to share. Download the PNG or take a screenshot.";download.disabled=false;full.disabled=false;
+  // Load local fonts and logos in parallel; an unavailable font falls back to a system font.
+  const fonts=document.fonts?.load?new Promise(resolve=>{
+   const timer=setTimeout(resolve,2500);
+   Promise.allSettled([document.fonts.load('700 40px "Hub Body"'),document.fonts.load('700 60px "Hub Poster"'),document.fonts.load('italic 700 110px "Hub Poster"')]).then(()=>{clearTimeout(timer);resolve()});
+  }):Promise.resolve();
+  const [images]=await Promise.all([Promise.all([x.logo,...rows.map(r=>r.logo)].map(posterImage)),fonts]);if(!canvas.isConnected||!canHost())return;
+  paintStandingsPoster(canvas,x,rows,images);status.textContent="Ready to share. Download the PNG or take a screenshot.";download.disabled=false;full.disabled=false;$("posterApply").disabled=false;
+  on("posterApply",()=>{
+   if(!requireHost()||!canvas.isConnected)return;
+   const group=tidy($("posterGroupDay").value,28),stage=tidy($("posterStage").value,24);
+   $("posterGroupDay").value=group;$("posterStage").value=stage;
+   try{
+    paintStandingsPoster(canvas,{...x,posterGroupDay:group,posterStage:stage},rows,images);
+    if(group!==(x.posterGroupDay||"")||stage!==(x.posterStage||"")){x.posterGroupDay=group;x.posterStage=stage;save()}
+    status.textContent="Preview updated. Ready to share.";
+   }catch(e){status.textContent=e.message||"Could not update the preview."}
+  });
   on("fullscreenStandings",()=>{try{canvas.requestFullscreen()?.catch(()=>{status.textContent="Full screen unavailable. Download the PNG instead."})}catch(e){status.textContent="Full screen unavailable. Download the PNG instead."}});
   on("downloadStandings",()=>{download.disabled=true;canvas.toBlob(blob=>{download.disabled=false;if(!blob){status.textContent="Could not save the image. Try a screenshot instead.";return}
    const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download=(x.name.replace(/[^\p{L}\p{N}_-]+/gu,"-").replace(/^-|-$/g,"")||"BGMI")+"-standings-"+x.matches.length+"-matches.png";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent="PNG export started.";
@@ -1188,4 +1250,17 @@ body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https:/
 #shell .hosting-notice b{display:block;color:#f3d489;font-size:16px;margin-bottom:4px}
 #shell .hosting-notice span{display:block;color:#d3d9e3;font-size:13px;line-height:1.5}
 #shell .vm button:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.8)}
+</style>
+<style>
+@font-face{font-family:"Hub Poster";src:url("poster-fonts/barlow-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"Hub Poster";src:url("poster-fonts/barlow-bold-italic.ttf") format("truetype");font-style:italic;font-weight:700;font-display:swap}
+@font-face{font-family:"Hub Body";src:url("poster-fonts/space-grotesk-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+#shell .poster-labels{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;text-align:left;margin:12px 0}
+#shell .poster-labels label{font-size:13px;color:#d8e2f1;font-weight:700}
+#shell .poster-labels button{margin-bottom:5px}
+#shell .standings-panel #bposter,#shell .poster-panel #downloadStandings{background:#ff713b;color:#071c37;border-color:#ffa080}
+#shell .poster-frame{border-color:#447cd7;background:#071c37}
+#shell canvas#standingsCanvas:fullscreen{background:#071c37}
+@media(max-width:650px){#shell .poster-labels{grid-template-columns:1fr 1fr}#shell .poster-labels button{grid-column:1/-1}}
+@media(max-width:400px){#shell .poster-labels{grid-template-columns:1fr}}
 </style>
