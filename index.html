@@ -170,7 +170,7 @@ function render(){
  $("steptitle").textContent=done?"MAPS LOCKED":winner===null?"Flip the opening toss":kind==="ban"?"Select a map to ban":kind==="pick"?"Select a map to pick":"Decider map";
  $("stepteam").textContent=winner===null?"Choose which team won the toss to begin.":done?"All map actions are complete.":kind==="decider"?"Remaining map — decider":team(actor)+(kind==="ban"?" bans next":" picks next");
  $("hint").textContent=winner===null?"SELECT THE TOSS WINNER":done?"MAPS LOCKED":`${team(actor)} · ${kind.toUpperCase()} A MAP`;
- $("maps").innerHTML="";
+ $("maps").innerHTML="";queueMicrotask(()=>window.onveto?.());
  pool.forEach((m,i)=>{const el=document.createElement("div");el.className="map "+m.status+((winner===null||done||m.status!=="available")?" locked":"");
  if(m.url){const img=document.createElement("img");img.src=m.url;img.alt=m.name+" map";img.onerror=()=>img.style.display="none";el.append(img)}
  const name=document.createElement("strong");name.textContent=m.name;el.append(name);
@@ -185,7 +185,7 @@ function setWinner(i){if(started)return;winner=i;started=true;$("status").textCo
 function selectMap(i){if(pool[i].status!=="available"||winner===null)return;const kind=sequence()[step],actor=[0,2,4].includes(step)?winner:1-winner,m=pool[i];
  if(kind!=="decider")m.by=actor;
  if(kind==="ban"){m.status="banned";log(`<b>${team(actor)}</b> banned <b>${m.name}</b>.`)}
- else if(kind==="pick"){m.status="picked";log(`<b>${team(actor)}</b> picked <b>${m.name}</b>.`);step++;render();sideChoice(1-actor,m.name);return}
+ else if(kind==="pick"){m.status="picked";m.order=step;log(`<b>${team(actor)}</b> picked <b>${m.name}</b>.`);step++;render();sideChoice(1-actor,m.name);return}
  else{m.status="decider";log(`<b>${m.name}</b> is a decider map.`)}
  step++;render();if(step>=sequence().length)complete();
 }
@@ -300,7 +300,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=()=>{ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-function show(html){document.body.classList.remove("hubbg","bgmibg");if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");const view=(t?t.name:"")+(html.match(/class="step">([^<]*)/)?.[1]??html.slice(0,30));shell.classList.toggle("still",shell.dataset.view===view);shell.dataset.view=view;shell.innerHTML=`<h1>${t?esc(t.name):"ESPORTS TOURNAMENT HUB"}</h1>`+html}
+function show(html){astop();document.body.classList.remove("hubbg","bgmibg");if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");const view=(t?t.name:"")+(html.match(/class="step">([^<]*)/)?.[1]??html.slice(0,30));shell.classList.toggle("still",shell.dataset.view===view);shell.dataset.view=view;shell.innerHTML=`<h1>${t?esc(t.name):"ESPORTS TOURNAMENT HUB"}</h1>`+html}
 const on=(id,f)=>$(id).onclick=f;
 const each=(a,f)=>shell.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(b.dataset[a]));
 
@@ -334,7 +334,7 @@ ${v?`<div class="stats"><div><b>${ALL_MAPS.length}</b>Maps supported</div><div><
  each("go",glide);
  window.onart=()=>{const x=shell.querySelectorAll(".tile");x.forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent 50%,#05070dcc),url('${images[CURRENT_POOL[i]]||""}')`)};
  if(v){$("auth").innerHTML='<div class="vm"><button id="vt">TOURNAMENTS</button><button id="va">PLAYER AUCTION</button></div>';
-  on("vt",()=>{dash();scrollTo({top:0,behavior:"instant"})});on("va",()=>{auction();scrollTo({top:0,behavior:"instant"})});
+  on("vt",()=>{dash();scrollTo({top:0,behavior:"instant"})});on("va",()=>{vauction();scrollTo({top:0,behavior:"instant"})});
   shell.querySelector('[data-go="top"]').onclick=()=>{signIn();scrollTo({top:0,behavior:"instant"})}}
  else if(user)games();else authBox(null,"");
  if(!v)document.body.classList.add("hubbg");
@@ -477,7 +477,6 @@ function setup(){
   on("bk",()=>{read();i?teamStep(i-1):countStep()});
   on("nx",()=>{read();
    if(!tm.name)return err("Enter the team name.");
-   if(!tm.logo)return err("Add the team logo.");
    if(badIgn(tm.roster)||badIgn([tm.coach]))return err(IGN_MSG);
    if(d.teams.slice(0,d.count).some((x,j)=>j!==i&&x.name.toLowerCase()===tm.name.toLowerCase()))return err("Another team already has that name.");
    if(d.must){if(incomplete(tm.roster,true))return err("Fill in every player field for the first 5 players.");
@@ -515,7 +514,7 @@ let esub=null;
 const tidy=(v,n=30)=>String(v||"").replace(/[<>&]/g,"").trim().slice(0,n);
 const plRows=()=>[0,1,2,3,4,5,6].map(j=>`<div class="pl"><b>${j+1}</b><input class="rn" maxlength="30" placeholder="Player name${j>4?" (substitute)":""}"><input class="ig" maxlength="24" placeholder="In-game name, e.g. ikarix#9320">${xIn({})}</div>`).join("");
 const okLogo=v=>typeof v==="string"&&v.length<30000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:"";
-const logoField=(v="")=>`<p class="muted">Team logo</p><div class="logorow"><img id="logoview" alt="Team logo preview" ${okLogo(v)?`src="${v}"`:""}><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></div>`;
+const logoField=(v="")=>`<p class="muted">Team logo (optional)</p><div class="logorow"><img id="logoview" alt="Team logo preview" ${okLogo(v)?`src="${v}"`:""}><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></div>`;
 const getLogo=()=>okLogo($("logoview").getAttribute("src"));
 shell.addEventListener("change",e=>{if(e.target.id!=="logo"||!e.target.files[0])return;const img=new Image(),url=URL.createObjectURL(e.target.files[0]);
  img.onload=()=>{const c=document.createElement("canvas"),k=80/Math.max(img.width,img.height);c.width=c.height=80;c.getContext("2d").drawImage(img,(80-img.width*k)/2,(80-img.height*k)/2,img.width*k,img.height*k);$("logoview").src=c.toDataURL("image/webp",.8);URL.revokeObjectURL(url)};
@@ -524,7 +523,6 @@ const teamForm=()=>`<input id="team" class="big" maxlength="24" placeholder="Tea
 function readTeam(must){
  const name=tidy($("team").value,24),all=[...shell.querySelectorAll(".pl")].filter(r=>r.querySelector(".rn")).map(r=>({n:tidy(r.querySelector(".rn").value),g:tidy(r.querySelector(".ig").value,24),...xRead(r,v=>tidy(v,60))}));
  if(!name)return"Enter the team name.";
- if(!getLogo())return"Add your team logo.";
  if(incomplete(all,must))return"Fill in every player field for the first 5 players and any substitute.";
  if(badIgn(all)||badIgn([{g:tidy($("cg").value,24)}]))return IGN_MSG;
  return{name,logo:getLogo(),roster:all.filter(p=>p.n||p.g),coach:{n:tidy($("cn").value),g:tidy($("cg").value,24)}}}
@@ -569,6 +567,117 @@ async function joinPage(id){
   catch(e){$("send").disabled=false;$("err").textContent="Could not submit. Registration may have closed."}})}
 
 // bracket engine: every match has two sources (a slot, or the winner/loser of another match)
+// ===== Valorant player auction =====
+let asubs=[],atick=null;
+function astop(){asubs.forEach(f=>f());asubs=[];clearInterval(atick)}
+const RANKS=["Iron","Bronze","Silver","Gold","Platinum","Diamond","Ascendant","Immortal"].flatMap(r=>[r+" 1",r+" 2",r+" 3"]).concat("Radiant");
+const pid=g=>g.toLowerCase().replace(/\s*#\s*/,"#").replace(/\//g,"-").trim();
+const aref=id=>fb.db.collection("auctions").doc(id);
+const img=(v,c="tl")=>okLogo(v)?`<img class="${c}" src="${v}" alt="">`:"";
+const val_=id=>$(id).value.trim();
+function apage(title,top){t=null;show((top?'<div class="topbar"><button id="games">← VALORANT HOME</button><button id="prof">👤 PROFILE</button></div>':"")+'<div id="au"></div>');
+ shell.querySelector("h1").textContent=title;if(top){shell.prepend(shell.querySelector(".topbar"));on("games",()=>{signIn(true);scrollTo(0,0)});on("prof",profile)}}
+const paint=h=>{const el=$("au");if(el)el.innerHTML=h};
+function photoInput(inId,outId,size){$(inId).onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image(),u=URL.createObjectURL(f);
+ i.onload=()=>{const c=document.createElement("canvas"),s=Math.min(i.width,i.height);c.width=c.height=size;c.getContext("2d").drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,size,size);$(outId).src=c.toDataURL("image/jpeg",.7);URL.revokeObjectURL(u)};
+ i.onerror=()=>alert("Use a PNG or JPG image.");i.src=u}}
+const card=(p,extra)=>p?`<div class="pcard">${img(p.photo,"pimg")}<div><h2>${esc(p.name)}</h2><p><b>${esc(p.ign)}</b> · ${esc(p.role)}</p><p>Current: ${esc(p.rank)} · Peak: ${esc(p.peak)}</p><p>${(p.agents||[]).map(esc).join(", ")}</p>${extra||""}</div></div>`:"";
+
+async function playerPage(id){apage("Player registration");
+ let A;try{A=(await aref(id).get()).data()}catch(e){}
+ if(!A||!A.open)return paint('<div class="panel"><p>Registration is closed. Ask the organiser.</p></div>');
+ const opts=RANKS.map(r=>`<option>${r}</option>`).join("");
+ paint(`<div class="panel wz"><h2>${esc(A.name)}</h2><p class="muted">Your photo, name, IGN, ranks, role and agents will be shown in the auction.</p><label>Photo</label><input id="ph" type="file" accept="image/*"><img id="phv" class="pimg" alt="">
+ <input id="pn" maxlength="30" placeholder="Full name"><input id="pg" maxlength="24" placeholder="In-game name, e.g. ikarix#9320">${A.college?'<input id="pr" maxlength="30" placeholder="Registration number">':""}
+ <label>Current rank</label><select id="rk">${opts}</select><label>Peak rank</label><select id="pk">${opts}</select>
+ <label>Role</label><select id="ro">${["Duelist","Controller","Initiator","Sentinel","Flex"].map(r=>`<option>${r}</option>`).join("")}</select>
+ <label>Top 3 agents</label>${[1,2,3].map(i=>`<input id="a${i}" list="agents" maxlength="20" placeholder="Agent ${i}">`).join("")}<datalist id="agents"></datalist><p class="err" id="err" role="alert"></p><button id="send">REGISTER</button></div>`);
+ photoInput("ph","phv",200);
+ fetch("https://valorant-api.com/v1/agents?isPlayableCharacter=true").then(r=>r.json()).then(j=>{$("agents").innerHTML=j.data.map(a=>`<option value="${esc(a.displayName)}">`).join("")}).catch(()=>{});
+ on("send",async()=>{const p={name:tidy(val_("pn")),ign:tidy(val_("pg"),24),rank:val_("rk"),peak:val_("pk"),role:val_("ro"),agents:[1,2,3].map(i=>tidy(val_("a"+i),20)),photo:okLogo($("phv").getAttribute("src")),status:"pending"},reg=A.college?tidy(val_("pr")):"",say=m=>$("err").textContent=m;
+  if(!p.photo||!p.name||p.agents.some(x=>!x)||(A.college&&!reg))return say("Fill in every field and add your photo.");
+  if(badIgn([{g:p.ign}]))return say(IGN_MSG);
+  if(new Set(p.agents.map(x=>x.toLowerCase())).size<3)return say("Choose 3 different agents.");
+  $("send").disabled=true;
+  try{const r=aref(id),k=pid(p.ign),b=fb.db.batch();b.set(r.collection("players").doc(k),p);b.set(r.collection("private").doc(k),{reg});await b.commit();paint('<div class="panel"><h2>Registered</h2><p>The organiser will check your details. You can close this page.</p></div>')}
+  catch(e){$("send").disabled=false;say("Could not register. This IGN may already be registered, or registration has closed.")}})}
+
+async function teamPage(id){apage("Team registration");
+ let A;try{A=(await aref(id).get()).data()}catch(e){}
+ if(!A||!A.open)return paint('<div class="panel"><p>Registration is closed. Ask the organiser.</p></div>');
+ paint(`<div class="panel wz"><h2>${esc(A.name)}</h2><input id="tn" maxlength="24" placeholder="Team name">${logoField()}<input id="co" maxlength="30" placeholder="Coach name (optional)"><input id="ig" maxlength="24" placeholder="IGL's in-game name, e.g. ikarix#9320"><button id="chk">FIND IGL</button><div id="found"></div><p class="muted">The IGL costs ${A.igl} points from your ${A.purse}.</p><p class="err" id="err" role="alert"></p><button id="send" disabled>REGISTER TEAM</button></div>`);
+ let igl=null;const say=m=>$("err").textContent=m;
+ $("ig").oninput=()=>{igl=null;$("send").disabled=true;$("found").innerHTML=""};
+ on("chk",async()=>{say("");const k=pid(val_("ig"));if(!k)return say("Enter the IGL's in-game name.");
+  const d=await aref(id).collection("players").doc(k).get(),now=(await aref(id).get()).data();
+  if(!d.exists)return say("No registered player found with this IGN. The IGL must register as a player first.");
+  if(Object.values(now.teams||{}).some(x=>x.iglId===k))return say("This IGL is already in another team.");
+  igl={k,p:d.data()};$("found").innerHTML=card(igl.p);$("send").disabled=false});
+ on("send",async()=>{const name=tidy(val_("tn"),24);if(!name||!igl)return say("Enter the team name and find your IGL.");
+  $("send").disabled=true;const key=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join(""),r=aref(id).collection("teams").doc();
+  try{await r.set({name,logo:getLogo(),coach:tidy(val_("co")),iglId:igl.k,key});
+   const link=`${location.origin}${location.pathname}?bid=${id}.${r.id}.${key}`;
+   paint(`<div class="panel"><h2>Team sent for approval</h2><p>Save this private bidding link. Anyone who has it can bid for your team.</p><input readonly value="${esc(link)}" id="bl"></div>`)}
+  catch(e){$("send").disabled=false;say("Could not register. Registration may have closed.")}})}
+
+const slotsLeft=(A,x)=>A.squad-x.squad.length;
+const maxBid=(A,x)=>x.left-(slotsLeft(A,x)-1)*A.base;
+const nextBid=A=>A.lot.by?A.lot.bid+A.inc:A.base;
+const canBid=(A,tid)=>{const x=A.teams[tid];return !!(A.lot&&!A.lot.paused&&x&&A.lot.by!==tid&&slotsLeft(A,x)>0&&nextBid(A)<=maxBid(A,x))};
+const squads=(A)=>`<div class="cards">${Object.values(A.teams).map(x=>`<article>${img(x.logo)}<h3>${esc(x.name)}</h3><p><b>${x.left}</b> points · ${x.squad.length}/${A.squad}</p>${x.squad.map(s=>`<p>${esc(s[0])}: ${s[1]}</p>`).join("")}</article>`).join("")}</div>`;
+
+async function bidPage(arg){const [id,tid,key]=arg.split(".");apage("Live bidding");
+ let A,p,seen="",left=0;const draw=()=>{if(!A)return;const x=A.teams[tid];
+  if(!x)return paint('<div class="panel"><p>Waiting for the organiser to approve your team.</p></div>');
+  paint(`<div class="panel lot"><h2>${esc(x.name)}</h2><p>${x.left} points · ${slotsLeft(A,x)} slots left</p>${A.lot?card(p)+`<div class="price">${A.lot.by?A.lot.bid:A.base}</div><p>${A.lot.by?"Highest: "+esc(A.teams[A.lot.by].name):"No bids yet"} · <span id="cd">${A.lot.paused?"Paused":left+"s"}</span></p><button id="bid" ${canBid(A,tid)?"":"disabled"}>BID ${nextBid(A)}</button>`:"<p>Waiting for the next player.</p>"}</div>${squads(A)}`);
+  if(A.lot)on("bid",()=>{$("bid").disabled=true;aref(id).collection("bids").add({tid,key,pid:A.lot.pid,amt:nextBid(A)}).catch(()=>alert("Bid not sent. Check your connection."))})};
+ asubs.push(aref(id).onSnapshot(async d=>{A=d.data();if(!A)return paint('<div class="panel"><p>This auction no longer exists.</p></div>');
+  if(A.lot){const s=A.lot.pid+A.lot.n;if(s!==seen){if(!p||p.k!==A.lot.pid)p={k:A.lot.pid,...(await aref(id).collection("players").doc(A.lot.pid).get()).data()};seen=s;left=A.secs}}draw()}));
+ atick=setInterval(()=>{if(A?.lot&&!A.lot.paused&&left>0&&$("cd"))$("cd").textContent=--left+"s"},1000)}
+
+async function vauction(){game="v";apage("Player auction",true);
+ if(!fb)return paint('<div class="panel"><p>The live auction needs Firebase. Open your live website.</p></div>');
+ if(!data.vauc){paint(`<div class="panel"><h2>New auction</h2><input id="an" maxlength="40" placeholder="Tournament name">${[["sq","Players per team",5],["pu","Points per team",50000],["ig","IGL cost",5000],["bp","Base price",1000],["in","Bid increase",500],["sc","Seconds per bid",15]].map(([i,l,v])=>`<label>${l}</label><input id="${i}" type="number" value="${v}">`).join("")}<label class="sw"><input id="cl" type="checkbox"><span>College tournament (ask registration number)</span></label><p class="err" id="err"></p><button id="go">CREATE LINKS</button></div>`);
+  on("go",async()=>{const [squad,purse,igl,base,inc,secs]=["sq","pu","ig","bp","in","sc"].map(i=>Math.floor(+val_(i))),name=tidy(val_("an"),40);
+   if(!name||!(squad>1&&base>0&&inc>0&&secs>4&&igl>=0&&purse>=igl+(squad-1)*base))return $("err").textContent="Check the name and numbers. The budget must cover the IGL and a full squad.";
+   try{const r=fb.db.collection("auctions").doc();await r.set({owner:fb.auth.currentUser.uid,name,open:true,college:$("cl").checked,squad,purse,igl,base,inc,secs,teams:{},sold:{},unsold:[],lot:null,last:null});data.vauc=r.id;save();vauction()}
+   catch(e){$("err").textContent="Could not create it. Publish the new Firestore rules first. "+e.message}});return}
+ const id=data.vauc,r=aref(id);let A,P={},T={},R={},end=0,first=true;
+ const put=()=>{r.update({teams:A.teams,sold:A.sold,unsold:A.unsold,lot:A.lot,last:A.last,open:A.open}).catch(()=>alert("Could not save. Check your connection."));draw()};
+ const pool=()=>Object.keys(P).filter(k=>P[k].status==="ok"&&!A.sold[k]&&!A.unsold.includes(k));
+ const bid=tid=>{if(!canBid(A,tid))return;A.lot={...A.lot,bid:nextBid(A),by:tid,n:A.lot.n+1};end=Date.now()+A.secs*1000;put()};
+ const close=()=>{const l=A.lot;if(!l)return;if(l.by){const x=A.teams[l.by];x.left-=l.bid;x.squad.push([P[l.pid].ign,l.bid,l.pid]);A.sold[l.pid]=l.by;A.last={pid:l.pid,tid:l.by,price:l.bid}}else A.unsold.push(l.pid);A.lot=null;put()};
+ const draw=()=>{if(!A||!$("au"))return;const base=`${location.origin}${location.pathname}?`,ok=Object.values(P).filter(p=>p.status==="ok").length,wait=Object.entries(P).filter(([,p])=>p.status==="pending"),req=Object.entries(T).filter(([k])=>!A.teams[k]),regs=Object.values(R).map(x=>(x.reg||"").toLowerCase());
+  paint(`<div class="panel"><h2>${esc(A.name)}</h2><label>Player link</label><input readonly value="${esc(base+"player="+id)}"><label>Team link</label><input readonly value="${esc(base+"team="+id)}"><p class="muted">${ok} approved players: enough for ${Math.floor(ok/A.squad)} teams of ${A.squad}. Keep this screen open during bidding.</p><div class="tools"><button id="reg">${A.open?"CLOSE":"OPEN"} REGISTRATION</button><button id="wipe">NEW AUCTION</button></div></div>
+  <div class="panel lot">${A.lot?card(P[A.lot.pid])+`<div class="price">${A.lot.by?A.lot.bid:A.base}</div><p>${A.lot.by?"Highest: <b>"+esc(A.teams[A.lot.by].name)+"</b>":"No bids yet"} · <span id="cd"></span></p><div class="tools">${Object.entries(A.teams).map(([k,x])=>`<button data-bid="${k}" ${canBid(A,k)?"":"disabled"}>${esc(x.name)} +${nextBid(A)}</button>`).join("")}</div><div class="tools"><button id="pause">${A.lot.paused?"RESUME":"PAUSE"}</button><button id="sell">${A.lot.by?"SELL NOW":"MARK UNSOLD"}</button></div>`
+   :`<h2>${pool().length} players waiting</h2><div class="tools"><button id="next" ${Object.keys(A.teams).length>1&&pool().length?"":"disabled"}>NEXT PLAYER</button><button id="undo" ${A.last?"":"disabled"}>UNDO LAST SALE</button><button id="again" ${A.unsold.length?"":"disabled"}>BRING BACK UNSOLD (${A.unsold.length})</button><button id="make" ${Object.keys(A.teams).length>1?"":"disabled"}>CREATE TOURNAMENT</button></div>`}</div>
+  ${squads(A)}
+  <div class="panel"><h2>Team requests</h2>${req.map(([k,x])=>`<div class="row"><span>${img(x.logo)} <b>${esc(x.name)}</b><br><small>IGL: ${esc(P[x.iglId]?.ign||x.iglId)}</small></span><span><button data-tok="${k}">ACCEPT</button><button data-tno="${k}">REJECT</button></span></div>`).join("")||'<p class="muted">None.</p>'}${Object.entries(A.teams).map(([k,x])=>`<button data-trm="${k}">REMOVE ${esc(x.name)}</button>`).join("")}</div>
+  <div class="panel"><h2>Players to approve (${wait.length})</h2>${wait.map(([k,p])=>{const g=(R[k]?.reg||"");return card(p,`${g?`<p>Reg. no: ${esc(g)}${regs.filter(x=>x===g.toLowerCase()).length>1?" (DUPLICATE)":""}</p>`:""}<button data-pok="${esc(k)}">APPROVE</button><button data-pno="${esc(k)}">REJECT</button>`)}).join("")}</div>`);
+  on("reg",()=>{A.open=!A.open;put()});
+  on("wipe",async()=>{if(await sure("Leave this auction and start a new one? Its links will stop working for you.")){r.update({open:false,lot:null}).catch(()=>{});delete data.vauc;save();vauction()}});
+  each("pok",k=>r.collection("players").doc(k).update({status:"ok"}));
+  each("pno",async k=>{if(await sure("Reject this player?")){await r.collection("private").doc(k).delete();await r.collection("players").doc(k).delete()}});
+  each("tok",k=>{const x=T[k],p=P[x.iglId];
+   if(!p||p.status!=="ok")return alert("Approve the IGL as a player first.");
+   if(A.sold[x.iglId]||A.lot?.pid===x.iglId)return alert("This IGL is already in a team or being auctioned.");
+   A.teams[k]={name:tidy(x.name,24),logo:okLogo(x.logo),coach:tidy(x.coach),iglId:x.iglId,left:A.purse-A.igl,squad:[[p.ign,A.igl,x.iglId]]};A.sold[x.iglId]=k;put()});
+  each("tno",async k=>{if(await sure("Reject this team?"))r.collection("teams").doc(k).delete()});
+  each("trm",async k=>{if(A.lot)return alert("Finish the current player first.");if(await sure("Remove this team? Its players return to the auction.")){A.teams[k].squad.forEach(s=>delete A.sold[s[2]]);delete A.teams[k];A.last=null;r.collection("teams").doc(k).delete();put()}});
+  if(A.lot){each("bid",bid);on("pause",()=>{A.lot={...A.lot,paused:!A.lot.paused,n:A.lot.n+1};end=Date.now()+A.secs*1000;put()});on("sell",close)}
+  else{on("next",()=>{const q=pool();A.lot={pid:q[Math.floor(Math.random()*q.length)],bid:0,by:null,n:0,paused:false};end=Date.now()+A.secs*1000;put()});
+   on("undo",()=>{const l=A.last,x=A.teams[l.tid];x.squad=x.squad.filter(s=>s[2]!==l.pid);x.left+=l.price;delete A.sold[l.pid];A.last=null;put()});
+   on("again",()=>{A.unsold=[];put()});
+   on("make",async()=>{if(Object.values(A.teams).some(x=>slotsLeft(A,x)>0)&&!await sure("Some squads are not full. Create the tournament anyway?"))return;
+    const teams=Object.values(A.teams).map(x=>{const roster=x.squad.map(s=>({n:P[s[2]]?.name||s[0],g:s[0]})),coach={n:x.coach,g:""};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
+    let size=2;while(size<teams.length)size*=2;let n=0;const slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<size-teams.length?null:n++);
+    t={name:A.name,teams,slots,maps:[...activeMaps],w:{},m:{}};data.list.unshift(t);save();bracket()})}};
+ const watch=(name,set)=>asubs.push(r.collection(name).onSnapshot(s=>{set(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));draw()}));
+ asubs.push(r.onSnapshot(d=>{if(!d.exists)return;A=d.data();if(first&&A.lot){A.lot.paused=true;r.update({lot:A.lot})}first=false;draw()}));
+ watch("players",v=>P=v);watch("teams",v=>T=v);watch("private",v=>R=v);
+ asubs.push(r.collection("bids").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type!=="added"||!A)return;const b=c.doc.data();if(A.lot&&b.pid===A.lot.pid&&b.amt===nextBid(A))bid(b.tid);c.doc.ref.delete()})));
+ atick=setInterval(()=>{if(!A?.lot||!$("cd"))return;const s=Math.ceil((end-Date.now())/1000);$("cd").textContent=A.lot.paused?"Paused":Math.max(0,s)+"s";if(!A.lot.paused&&s<=0)close()},500)}
+
 function graph(x){
  const N=x.slots.length,k=Math.log2(N),M={},win=[],low=[];
  const add=(list,id,a,b)=>{M[id]={id,a,b};list.push(id)};
@@ -594,9 +703,9 @@ function bracket(){if(!t.slots)return lobby();
  const nm=i=>i===null?"BYE":i===undefined?"TBD":esc(t.teams[i].name);
  const lg=i=>{if(i==null)return'<em class="tl none"></em>';const v=okLogo(t.teams[i].logo);return v?`<img class="tl" src="${v}" alt="">`:`<em class="tl">${esc(t.teams[i].name.slice(0,2))}</em>`};
  const card=id=>{const m=G.M[id],a=val(t,G,m.a),b=val(t,G,m.b),w=winOf(t,G,id),real=a!=null&&b!=null;
-  const side=i=>{const cls="side"+(w!=null&&w===i?" won":w!=null?" out":""),txt=`<i>${i==null?"":t.seeds.indexOf(i)+1}</i>${lg(i)}<span>${nm(i)}</span>`;
+  const side=i=>{const cls="side"+(w!=null&&w===i?" won":w!=null?" out":""),txt=`<i>${i==null?"":t.seeds.indexOf(i)+1}</i>${lg(i)}<span>${nm(i)}</span>${t.res?.[id]?.length&&i!=null?`<b class="sc">${mapsWon(t.res[id],i===a?0:1)}</b>`:""}`;
    return real&&w===undefined&&!done?`<button class="${cls}" data-won="${id}:${i}">${txt}</button>`:`<div class="${cls}">${txt}</div>`};
-  return `<div class="mc">${side(a)}${side(b)}${real&&!done?`<div class="acts"><button data-play="${id}">${t.m[id]?"CONTINUE VETO":"VETO"}</button>${w!==undefined?`<button data-undo="${id}">UNDO</button>`:"<small>Tap a team to mark the winner</small>"}</div>`:""}${t.m[id]?`<details><summary>Veto log</summary><div class="feed">${t.m[id].feed}</div></details>`:""}</div>`};
+  return `<div class="mc">${side(a)}${side(b)}${real&&!done?`<div class="acts"><button data-play="${id}">${t.m[id]?"CONTINUE VETO":"VETO"}</button>${w!==undefined?`<button data-undo="${id}">UNDO</button>`:"<small>Tap a team to mark the winner</small>"}</div>`:""}${t.res?.[id]?.length?`<div class="ms-list">${t.res[id].map(([m,x,y])=>`<span>${esc(m)} ${x}-${y}</span>`).join("")}</div>`:""}${t.m[id]?`<details><summary>Veto log</summary><div class="feed">${t.m[id].feed}</div></details>`:""}</div>`};
  const tree=(title,cols,names)=>`<h2 class="bt">${title}</h2><div class="tree">${cols.map((c,r)=>`<div class="col"><h3>${names(r,cols.length)}</h3><div class="ms">${c.map(card).join("")}</div></div>`).join("")}</div>`;
  const champ=champion(t);
  let h=`<div class="tools"><button id="home">DASHBOARD</button>${done?"":'<button id="pool">EDIT MAP POOL</button>'}<span class="muted">Maps: ${t.maps.join(", ")}</span></div>`;
@@ -617,7 +726,7 @@ function bracket(){if(!t.slots)return lobby();
  each("won",async s=>{const [id,i]=s.split(":");if(await sure(`Confirm ${t.teams[i].name} won this match?`+(id===G.last?" This locks the tournament.":""))){t.w[id]=+i;redo();if(id===G.last)party()}});
  each("undo",async id=>{if(!await sure("Undo this result? Later matches that depend on it are cleared."))return;
   const gone=[id];for(const g of gone)for(const m of Object.values(G.M))if([m.a,m.b].some(s=>s.w===g||s.l===g)&&!gone.includes(m.id))gone.push(m.id);
-  gone.forEach(g=>{delete t.w[g];if(g!==id)delete t.m[g]});redo()})}
+  gone.forEach(g=>{delete t.w[g];if(t.res)delete t.res[g];if(g!==id)delete t.m[g]});redo()})}
 
 function party(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
  for(let i=0;i<90;i++){const d=document.createElement("i");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=["#ff4655","#ffb347","#1fd6c8","#f4c75b","#fff"][i%5];document.body.append(d);
@@ -630,7 +739,36 @@ function play(k){const G=graph(t),s=t.m[k],ids=[val(t,G,G.M[k].a),val(t,G,G.M[k]
  mode=3;reset(false);
  if(s){({mode,winner,step,started,deciderIndex,tossMode,caller,call}=s);pool=s.pool;$("feed").innerHTML=s.feed;$("status").textContent=s.status;render();
   if(s.modal){$("modal").innerHTML=s.modal;$("overlay").classList.add("show");if($("dflip"))deciderFlip(call)}}
- key=k}
+ key=k;series()}
+const dependents=(G,id)=>{const out=[id];for(const g of out)for(const m of Object.values(G.M))if([m.a,m.b].some(x=>x.w===g||x.l===g)&&!out.includes(m.id))out.push(m.id);return out.slice(1)};
+const mapsWon=(r,side)=>(r||[]).filter(x=>side?x[2]>x[1]:x[1]>x[2]).length;
+function series(){let box=$("series");
+ if(!box){box=document.createElement("section");box.id="series";box.className="panel";app.querySelector(".layout").after(box)}
+ const done=key&&t&&step>=sequence().length;box.hidden=!done;
+ if(!key||!t)return;
+ const G=graph(t),k=key,locked=dependents(G,k).some(g=>t.w[g]!==undefined||t.m[g]);t.res||(t.res={});
+ if(!done){box.dataset.sig="";if(t.res[k]&&!locked){delete t.res[k];delete t.w[k];save()}return}
+ const ids=[val(t,G,G.M[k].a),val(t,G,G.M[k].b)],names=ids.map(i=>t.teams[i].name),need=(mode+1)/2;
+ const maps=pool.filter(m=>m.status==="picked"||m.status==="decider").sort((a,b)=>(a.order??99)-(b.order??99));
+ const sig=k+maps.map(m=>m.name).join();if(box.dataset.sig===sig)return;box.dataset.sig=sig;
+ const old=t.res[k]||[];
+ box.innerHTML=`<h2>SERIES RESULT · BO${mode}</h2><p class="muted">Enter each map score in order. First to ${need} maps wins.</p>${maps.map((m,i)=>`<div class="sr"><b>Map ${i+1}: ${m.name}</b>${[0,1].map(j=>`<label>${esc(names[j])}<input type="number" min="0" max="99" data-map="${i}" ${locked?"disabled":""} value="${old[i]?old[i][j+1]:""}"></label>`).join("")}<span></span></div>`).join("")}<p class="srmsg" role="status"></p><button id="srsave" ${locked?"disabled":""}>SAVE RESULT</button>`;
+ const msg=box.querySelector(".srmsg"),rows=[...box.querySelectorAll(".sr")];
+ const status=r=>{rows.forEach((row,i)=>row.querySelector("span").textContent=r[i]?`${names[r[i][1]>r[i][2]?0:1]} won map ${i+1}`:"");
+  const a=mapsWon(r,0),b=mapsWon(r,1);msg.textContent=locked?"Later matches have started. Undo them in the bracket to change this result.":a>=need||b>=need?`${names[a>b?0:1]} wins the series ${Math.max(a,b)}-${Math.min(a,b)}. Bracket updated.`:r.length?`Series ${a}-${b}`:""};
+ status(old);
+ $("srsave").onclick=()=>{const r=[];let gap=false;
+  for(let i=0;i<maps.length;i++){const v=[...rows[i].querySelectorAll("input")].map(e=>e.value.trim());
+   if(!v[0]&&!v[1]){gap=true;continue}
+   if(gap)return msg.textContent="Fill the maps in order.";
+   if(mapsWon(r,0)>=need||mapsWon(r,1)>=need)return msg.textContent=`The series was already decided. Clear map ${i+1} and later.`;
+   const [x,y]=v.map(Number),hi=Math.max(x,y),lo=Math.min(x,y);
+   if(!v[0]||!v[1]||!Number.isInteger(x)||!Number.isInteger(y)||lo<0||!(hi===13&&lo<=11||hi>13&&hi-lo===2))return msg.textContent=`Map ${i+1}: enter a valid score, like 13-9 or 14-12 in overtime.`;
+   r.push([maps[i].name,x,y])}
+  const a=mapsWon(r,0),b=mapsWon(r,1);t.res[k]=r;
+  if(a>=need||b>=need)t.w[k]=ids[a>b?0:1];else delete t.w[k];
+  save();status(r);if(k===G.last&&t.w[k]!==undefined)party()}}
+window.onveto=series;
 function keep(){if(!t)return;
  if(t.maps.join()!==activeMaps.join()){t.maps=[...activeMaps];save();if(!key)return bracket()}
  if(!key||(!started&&!t.m[key]))return;
@@ -640,7 +778,8 @@ function keep(){if(!t)return;
 new MutationObserver(keep).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
 on("back",()=>{keep();bracket()});
 const join=new URLSearchParams(location.search).get("join");
-if(join)joinPage(join);else if(fb){signIn();fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(u)})}
+const Q=new URLSearchParams(location.search),pub=[["player",playerPage],["team",teamPage],["bid",bidPage]].find(([k])=>Q.get(k));
+if(pub)pub[1](Q.get(pub[0]));else if(join)joinPage(join);else if(fb){signIn();fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(u)})}
 else{const u=sessionStorage.getItem("vt_user");u?enter(u):signIn()}
 })();
 </script>
@@ -791,3 +930,6 @@ body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https:/
 .sidecap{min-height:18px;margin-top:5px;font-size:11px;font-weight:700;text-align:center;text-transform:uppercase;color:#f4c75b;overflow-wrap:anywhere}</style>
 <style>.tl{width:30px;height:30px;flex:none;object-fit:contain;border-radius:5px;background:#0a0f17;display:inline-grid;place-items:center;font:700 12px Arial;font-style:normal;text-transform:uppercase;color:#fff;vertical-align:middle}
 .tl.none{opacity:.35;border:1px dashed #ffffff55}#shell .mc .side{min-height:48px}.mc .side span{font-weight:700;text-transform:uppercase}.champ .tl{width:72px;height:72px;font-size:26px}</style>
+<style>#series{margin-top:14px}.sr{display:grid;grid-template-columns:1fr 130px 130px 1fr;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid #ffffff1c}.sr span{color:#35e58b;font-weight:700;font-size:13px}.srmsg{color:#f4c75b;font-weight:700;min-height:20px}
+.sc{margin-left:auto;font:700 22px Teko,Impact,sans-serif}.ms-list{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 10px;font-size:12px;color:#aab3c3}@media(max-width:700px){.sr{grid-template-columns:1fr 1fr}.sr>b,.sr>span{grid-column:1/-1}}</style>
+<style>.pcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap;text-align:left;padding:12px 0}.pimg{width:140px;height:140px;object-fit:cover;border-radius:12px}.pimg:not([src]),#phv:not([src]){display:none}.pcard h2{margin:0}.lot .pcard{justify-content:center}</style>
