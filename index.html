@@ -285,6 +285,7 @@ const app=document.querySelector("main.app"),shell=$("shell");
 const back=document.createElement("button");back.id="back";back.textContent="BACK TO BRACKET";app.before(back);
 let user=null,data=null,t=null,key=null,ref=null,unsub=null;
 const fb=FIREBASE_CONFIG.apiKey&&window.firebase?(firebase.initializeApp(FIREBASE_CONFIG),{auth:firebase.auth(),db:firebase.firestore()}):null;
+if(fb&&/[?&](lp=1|screen=)/.test(location.search))fb.db.settings({experimentalForceLongPolling:true,merge:true});
 fb&&fb.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 async function cloudEnter(u){
  try{const r=fb.db.collection("users").doc(u.uid),d=await r.get({source:"server"});
@@ -709,7 +710,7 @@ const SCSS=`#bs{--c:#ff4655;position:fixed;inset:0;z-index:50;overflow:hidden;di
 @media(max-width:900px){#bs{overflow:auto;display:block}#bs .bs-stage{grid-template-columns:1fr}#bs .bs-hero{height:45vh}#bs .bs-price{font-size:14vh}#bs h2{font-size:9vh}}
 @media(prefers-reduced-motion:reduce){#bs *{animation:none!important;transition:none!important}}`;
 function screenPage(id){apage("Auction screen");
- const st=document.createElement("style");st.textContent=SCSS;const el=document.createElement("div");el.id="bs";document.body.append(st,el);
+ const st=document.createElement("style");st.textContent=SCSS;const el=document.createElement("div");el.id="bs";document.body.append(st,el);document.body.style.overflow="hidden";
  let A,p,seen="",left=0,AG={},RK={},shownP="",shownBid="";
  const PL={},IMG={},warm=u=>{if(u&&!IMG[u]){IMG[u]=new Image();IMG[u].src=u}},warmArt=()=>Object.values(PL).forEach(x=>{const a=AG[akey(x.agents?.[0])];if(a){warm(a.fullPortrait);warm(a.displayIcon)}});
  const message=m=>el.innerHTML=`<div class="bs-mid"><h2>${m}</h2></div>`;message("Connecting to the auction");
@@ -740,10 +741,16 @@ function screenPage(id){apage("Auction screen");
  api("competitivetiers").then(d=>{d.at(-1).tiers.forEach(t=>{const n=String(t.tierName);RK[akey(n)+n.replace(/\D/g,"")]=t.largeIcon;warm(t.largeIcon)});draw()}).catch(()=>{});
  if(!fb)return message("Firebase did not load. Check the internet connection and reload.");
  const fail=e=>message("Could not load the auction: "+esc(e.code||e.message));
+ setTimeout(()=>{if(A!==undefined||!el.textContent.includes("Connecting"))return;
+  if(!/[?&]lp=1/.test(location.search))return location.replace(location.href+"&lp=1");
+  message("No reply from the database. Turn off Brave Shields or any ad blocker for this site, check the internet, then reload.")},8000);
  asubs.push(aref(id).collection("players").onSnapshot(q=>{q.docs.forEach(x=>PL[x.id]=x.data());warmArt()},()=>{}));
- asubs.push(aref(id).onSnapshot(async d=>{A=d.data();if(!A)return message("This auction link is not working");
+ let last="";const apply=async d=>{const j=JSON.stringify(d.data()||null);if(j===last&&(!A?.lot||p?.k===A.lot.pid))return;last=j;A=d.data();if(!A)return message("This auction link is not working");
   const lot=A.lot;if(lot){const k=lot.pid+lot.n;if(k!==seen){seen=k;left=A.secs}
-   if(p?.k!==lot.pid){try{const x=PL[lot.pid]||(await aref(id).collection("players").doc(lot.pid).get()).data();if(A.lot?.pid!==lot.pid)return;p={...x,k:lot.pid,no:lot.no}}catch(e){return fail(e)}}}draw()},fail));
+   if(p?.k!==lot.pid){try{const x=PL[lot.pid]||(await aref(id).collection("players").doc(lot.pid).get()).data();if(A.lot?.pid!==lot.pid)return;p={...x,k:lot.pid,no:lot.no}}catch(e){return fail(e)}}}draw()};
+ asubs.push(aref(id).onSnapshot(apply,fail));
+ let busy=false;const poll=setInterval(async()=>{if(busy)return;busy=true;try{await apply(await aref(id).get({source:"server"}))}catch(e){}busy=false},2000);
+ asubs.push(()=>clearInterval(poll));
  atick=setInterval(()=>{if(A?.lot&&!A.lot.paused&&left>0&&$("scd")){$("scd").textContent=--left+"s";$("sbar").style.width=left/A.secs*100+"%"}},1000)}
 
 async function vauction(){game="v";mark("vauc");apage("Player auction",true);
