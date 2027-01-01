@@ -66,7 +66,7 @@ button:focus-visible{outline:3px solid #1fd6c8;outline-offset:-4px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.stats div{padding:14px;background:#ffffff0a;border-bottom:3px solid #1fd6c8;text-transform:uppercase;font-size:12px;letter-spacing:2px}.stats b{display:block;font:700 54px/1 Teko,Impact,sans-serif}
 .bk{display:flex;gap:14px;overflow-x:auto;align-items:stretch}.bk>.panel{flex:1 0 290px;display:flex;flex-direction:column;justify-content:space-around}
 .map{transition:transform .2s,box-shadow .2s}.map:hover{transform:translateY(-6px);box-shadow:0 12px 28px #ff465566}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
 </style>
 <style>
 .nav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#0a0f17e6;backdrop-filter:blur(10px);border-bottom:1px solid #ff465566}.nav b{font:700 32px Teko,Impact,sans-serif;letter-spacing:4px}.nav span,.hero em{color:#ff4655;font-style:normal}
@@ -158,6 +158,7 @@ let mode=3,winner=null,step=0,started=false,deciderIndex=-1,tossMode="online";
 let pool=freshPool();
 const $=id=>document.getElementById(id),team=i=>($(i?"team2":"team1").value.trim()||`TEAM ${i+1}`);
 const sequence=()=>mode===3?["ban","ban","pick","pick","ban","ban","decider"]:["ban","ban","pick","pick","pick","pick","decider"];
+const shown={};
 function render(){
  $("onlineMode").classList.toggle("active",tossMode==="online");$("lanMode").classList.toggle("active",tossMode==="lan");$("tossnote").textContent=tossMode==="online"?"ONLINE MATCH · RANDOM DIGITAL TOSS":"LAN MATCH · FLIP A REAL COIN, THEN RECORD IT";$("toss").textContent=tossMode==="online"?"FLIP COIN":"RECORD PHYSICAL TOSS";
  $("bo3").classList.toggle("active",mode===3);$("bo5").classList.toggle("active",mode===5);
@@ -173,6 +174,7 @@ function render(){
  if(m.url){const img=document.createElement("img");img.src=m.url;img.alt=m.name+" map";img.onerror=()=>img.style.display="none";el.append(img)}
  const name=document.createElement("strong");name.textContent=m.name;el.append(name);
  if(m.status!=="available"){const tag=document.createElement("span");tag.className="tag";tag.textContent=m.status.toUpperCase();el.append(tag)}
+ if(shown[m.name]&&shown[m.name]!==m.status&&m.status!=="available")el.classList.add("hit");shown[m.name]=m.status;
  if(winner!==null&&!done&&m.status==="available")el.onclick=()=>selectMap(i);$("maps").append(el)});
 }
 function log(s){const d=document.createElement("div");d.innerHTML=s;$("feed").prepend(d)}
@@ -195,7 +197,7 @@ window.deciderCall=i=>{caller=i;ask(`<h2>${team(i)} CALLS…</h2><div class="cho
 window.deciderFlip=h=>{call=h;const info=`<p class="muted">${team(caller)} called <b>${face(call)}</b>.</p>`;
  if(tossMode==="lan"){ask(`<h2>FLIP A REAL COIN</h2>${info}<p class="muted">Which face landed?</p><div class="choices"><button onclick="showDeciderWinner(true)">HEADS</button><button class="def" onclick="showDeciderWinner(false)">TAILS</button></div><div class="choices"><button onclick="deciderCall(${caller})">BACK</button></div>`);return}
  ask(`${info}<div class="coin" id="dc"><div class="face">HEADS</div><div class="face tail">TAILS</div></div><button id="dflip">FLIP DECIDER COIN</button>`);
- $("dflip").onclick=()=>{$("dflip").disabled=true;const heads=Math.random()<.5,c=$("dc");c.style.setProperty("--end",heads?"3600deg":"3780deg");c.classList.add("spinning");setTimeout(()=>showDeciderWinner(heads),1250)};
+ $("dflip").onclick=()=>{$("dflip").disabled=true;const heads=Math.random()<.5;flipCoin($("dc"),heads,()=>showDeciderWinner(heads))};
 };
 function showDeciderWinner(heads){
  const win=heads===call?caller:1-caller;
@@ -204,10 +206,20 @@ function showDeciderWinner(heads){
 }
 window.showDeciderWinner=showDeciderWinner;
 window.deciderSide=(s,i)=>{log(`<b>${team(i)}</b> chose <b>${s}</b> on the decider; ${team(1-i)} gets ${s==="ATTACK"?"DEFENCE":"ATTACK"}.`);$("overlay").classList.remove("show")};
+let flipRun=0;
+function setFace(c,heads){const f=c.querySelectorAll(".face");f[0].style.visibility=heads?"visible":"hidden";f[1].style.visibility=heads?"hidden":"visible"}
+function flipCoin(c,heads,done){
+ const run=++flipRun,turns=heads?12:13,time=1900;let start;
+ c.classList.remove("landed");
+ const frame=now=>{if(run!==flipRun||!c.isConnected)return;start??=now;
+  const p=Math.min(1,(now-start)/time),angle=turns*Math.PI*(1-Math.pow(1-p,2.2)),cos=Math.cos(angle),up=Math.sin(Math.PI*p);
+  setFace(c,cos>=0);
+  c.style.transform=`translateY(${-70*up}px) scale(${1+.18*up}) scaleY(${Math.max(.07,Math.abs(cos))})`;
+  if(p<1)return requestAnimationFrame(frame);
+  c.style.transform="";setFace(c,heads);c.classList.add("landed");setTimeout(()=>{if(run===flipRun&&c.isConnected)done()},450)};
+ requestAnimationFrame(frame)}
 function showOpeningResult(heads){
- const c=$("coin");
- c.innerHTML=`<div class="face">${heads?"HEADS":"TAILS"}</div><div class="face tail">${heads?"TAILS":"HEADS"}</div>`;
- c.classList.remove("spinning");
+ setFace($("coin"),heads);$("tossnote").textContent=`IT'S ${heads?"HEADS":"TAILS"}! SELECT THE TOSS WINNER`;
  log(`Opening ${tossMode==="online"?"digital":"physical"} coin result: <b>${heads?"HEADS":"TAILS"}</b>. Select the toss-winning team.`);
 }
 function physicalTossModal(onResult){
@@ -218,11 +230,11 @@ function physicalTossModal(onResult){
 window.recordPhysical=(heads)=>{ $("overlay").classList.remove("show"); if(window._physicalResult)window._physicalResult(heads);window._physicalResult=null; };
 $("toss").onclick=()=>{
  if(tossMode==="lan"){physicalTossModal(showOpeningResult);return;}
- const c=$("coin"),heads=Math.random()<.5,b=$("toss");b.disabled=true;c.classList.remove("spinning");void c.offsetWidth;c.style.setProperty("--end",heads?"3600deg":"3780deg");c.classList.add("spinning");
- setTimeout(()=>{showOpeningResult(heads);b.disabled=false},1250);
+ const heads=Math.random()<.5,b=$("toss");b.disabled=true;$("tossnote").textContent="FLIPPING…";
+ flipCoin($("coin"),heads,()=>{b.disabled=false;showOpeningResult(heads)});
 };
 $("onlineMode").onclick=()=>{tossMode="online";render()};$("lanMode").onclick=()=>{tossMode="lan";render()};$("w0").onclick=()=>setWinner(0);$("w1").onclick=()=>setWinner(1);
-function reset(change=true){if(change)mode=3;winner=null;step=0;started=false;deciderIndex=-1;pool=freshPool();$("feed").innerHTML="<div>Awaiting opening toss result.</div>";$("status").textContent="READY FOR MAP SELECTION";$("coin").innerHTML='<div class="face">HEADS</div><div class="face tail">TAILS</div>';$("toss").disabled=false;$("overlay").classList.remove("show");render()}
+function reset(change=true){flipRun++;$("coin").style.transform="";$("coin").classList.remove("landed");if(change)mode=3;winner=null;step=0;started=false;deciderIndex=-1;pool=freshPool();$("feed").innerHTML="<div>Awaiting opening toss result.</div>";$("status").textContent="READY FOR MAP SELECTION";$("coin").innerHTML='<div class="face">HEADS</div><div class="face tail">TAILS</div>';$("toss").disabled=false;$("overlay").classList.remove("show");render()}
 $("bo3").onclick=()=>{mode=3;reset(false)};$("bo5").onclick=()=>{mode=5;reset(false)};$("reset").onclick=()=>reset(true);
 let draft=[],picked=null;
 function drawEditor(){
@@ -283,7 +295,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=()=>{ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
-function show(html){if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");shell.innerHTML=`<h1>${t?esc(t.name):"VALORANT HUB"}</h1>`+html}
+function show(html){if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");const view=(t?t.name:"")+(html.match(/class="step">([^<]*)/)?.[1]??html.slice(0,30));shell.classList.toggle("still",shell.dataset.view===view);shell.dataset.view=view;shell.innerHTML=`<h1>${t?esc(t.name):"VALORANT HUB"}</h1>`+html}
 const on=(id,f)=>$(id).onclick=f;
 const each=(a,f)=>shell.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(b.dataset[a]));
 
@@ -295,7 +307,7 @@ function signIn(){t=null;show(`<div class="land">
 <section id="rotation"><h2>Maps in rotation</h2><div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent 50%,#05070dcc),url('${images[n]||""}')">${n}</div>`).join("")}</div></section>
 <section id="about"><h2>About me</h2><div class="panel me"><div class="avatar">DP</div><div class="bio"><h3>Digdarsak Panda</h3><div class="gname">GAMING NAME- IKARIX</div><p>BCA student at Siksha ‘O’ Anusandhan. I built ValorantHub to make running Valorant tournaments simple.</p><div class="chips"><span>Ex Esports Player</span></div><h4>My competitive experience</h4><div class="chips">${["VALORANT","VALORANT Mobile","BGMI","PUBG Mobile","PUBG: New State","Call of Duty"].map(x=>`<span>${x}</span>`).join("")}</div><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">Instagram · @ikarix_og</a></div></div></section>
 <section id="contact"><h2>Contact us</h2><div class="cards"><article><h3>Email</h3><p><a href="mailto:digdarsakpanda@gmail.com">digdarsakpanda@gmail.com</a></p></article><article><h3>Instagram</h3><p><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">@ikarix_og</a></p></article><article><h3>GitHub</h3><p><a href="https://github.com/digdarsak" target="_blank" rel="noopener">github.com/digdarsak</a></p></article><article><h3>LinkedIn</h3><p><a href="https://www.linkedin.com/in/digdarsak-panda-668038372" target="_blank" rel="noopener">Connect with me</a></p></article></div></section>
-<footer>VALORANTHUB · Fan-made project, not affiliated with Riot Games.</footer></div>`);
+<footer>VALORANTHUB · Self-made project, not affiliated with Riot Games.</footer></div>`);
  shell.querySelector("h1:not(.hero h1)").remove();
  each("go",id=>$(id).scrollIntoView({behavior:"smooth",block:"start"}));
  window.onart=()=>{const x=shell.querySelectorAll(".tile");x.forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent 50%,#05070dcc),url('${images[CURRENT_POOL[i]]||""}')`)};
@@ -331,7 +343,8 @@ function dash(){t=null;
   return `<div class="row"><b>${esc(x.name)}${done?` · Champion: ${esc(x.teams[c].name)}`:""}</b><span><button data-open="${i}">${done?"VIEW RESULTS":"CONTINUE TOURNAMENT"}</button>${done?"":`<button data-del="${i}">DELETE</button>`}</span></div>`}).join("");
  const live=rows(false),past=rows(true);
  const champs=data.list.filter(x=>champion(x)!==null).length;
- show(`<div class="stats"><div><b>${data.list.length}</b>Hosted</div><div><b>${data.list.length-champs}</b>Ongoing</div><div><b>${champs}</b>Completed</div></div><div class="panel"><button id="new">START NEW TOURNAMENT</button></div>${live?`<div class="panel"><h2>ONGOING</h2>${live}</div>`:""}<div class="panel"><h2>PAST TOURNAMENTS</h2>${past||'<p class="muted">Completed tournaments will appear here.</p>'}</div><div class="signout"><button id="out">SIGN OUT</button></div>`);
+ show(`<div class="stats"><div><b>${data.list.length}</b>Hosted</div><div><b>${data.list.length-champs}</b>Ongoing</div><div><b>${champs}</b>Completed</div></div><div class="panel"><button id="new">START NEW TOURNAMENT</button></div>${live?`<div class="panel"><h2>ONGOING</h2>${live}</div>`:""}<div class="panel"><h2>PAST TOURNAMENTS</h2>${past||'<p class="muted">Completed tournaments will appear here.</p>'}</div><div class="signout"><button id="out">SIGN OUT</button></div><footer class="credit">VALORANTHUB · <b>Self-made</b> project, not affiliated with Riot Games.</footer>`);
+ if(!shell.classList.contains("still"))shell.querySelectorAll(".stats b").forEach(el=>{const n=+el.textContent;let s0;const f=now=>{s0??=now;const p=Math.min(1,(now-s0)/700);el.textContent=Math.round(n*p);p<1&&requestAnimationFrame(f)};requestAnimationFrame(f)});
  on("new",setup);on("out",()=>{if(!confirm("Do you want to sign out?"))return;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");signIn()});
  each("open",i=>{t=data.list[i];activeMaps=[...t.maps];bracket()});
  each("del",i=>{if(confirm("Delete this tournament permanently?")){const o=data.list[i];if(fb&&o.invite&&!o.slots)inv(o.invite).update({open:false}).catch(()=>{});data.list.splice(i,1);save();dash()}})}
@@ -495,10 +508,14 @@ function bracket(){if(!t.slots)return lobby();
  if(!locked)on("rand",()=>{for(let i=t.seeds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[t.seeds[i],t.seeds[j]]=[t.seeds[j],t.seeds[i]]}seeded(t);redo()});
  shell.querySelectorAll("[data-slot]").forEach(el=>el.onchange=()=>{const i=+el.dataset.slot,v=+el.value,j=t.slots.indexOf(v);t.slots[j]=t.slots[i];t.slots[i]=v;redo()});
  each("play",play);
- each("won",s=>{const [id,i]=s.split(":");if(confirm(`Confirm ${t.teams[i].name} won this match?`+(id===G.last?" This locks the tournament.":""))){t.w[id]=+i;redo()}});
+ each("won",s=>{const [id,i]=s.split(":");if(confirm(`Confirm ${t.teams[i].name} won this match?`+(id===G.last?" This locks the tournament.":""))){t.w[id]=+i;redo();if(id===G.last)party()}});
  each("undo",id=>{if(!confirm("Undo this result? Later matches that depend on it are cleared."))return;
   const gone=[id];for(const g of gone)for(const m of Object.values(G.M))if([m.a,m.b].some(s=>s.w===g||s.l===g)&&!gone.includes(m.id))gone.push(m.id);
   gone.forEach(g=>{delete t.w[g];if(g!==id)delete t.m[g]});redo()})}
+
+function party(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ for(let i=0;i<90;i++){const d=document.createElement("i");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=["#ff4655","#ffb347","#1fd6c8","#f4c75b","#fff"][i%5];document.body.append(d);
+  d.animate([{transform:"translateY(0) rotate(0)"},{transform:`translate(${Math.random()*160-80}px,105vh) rotate(${Math.random()*900}deg)`}],{duration:1800+Math.random()*1600,delay:Math.random()*500,easing:"cubic-bezier(.3,.5,.7,1)",fill:"both"}).onfinish=()=>d.remove()}}
 
 function play(k){const G=graph(t),s=t.m[k],ids=[val(t,G,G.M[k].a),val(t,G,G.M[k].b)];
  shell.hidden=true;app.hidden=back.hidden=false;
@@ -577,6 +594,26 @@ body::before{background:linear-gradient(#05070db3,#05070dd9),url("https://images
 @media(max-width:900px){body::before{background:linear-gradient(#05070da6,#05070dd9),url("https://i.pinimg.com/originals/f5/ff/a5/f5ffa507798af55f5dd739fb35b92e90.jpg") center/cover no-repeat!important}}
 @media(max-width:600px){.pl input.x{grid-column:2}}
 </style>
+<style>
+/* coin: a filter on the coin itself flattens the 3D flip, so the glow goes on the faces */
+.app .coin,.coin{filter:none!important;transform-style:preserve-3d}.face{box-shadow:0 0 30px #ffd35b88;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.face.tail{transform:rotateY(180deg)}.coinzone,.modal{perspective:900px}
+.coin.spinning{animation:spin 1.25s cubic-bezier(.12,.72,.18,1) forwards!important}
+@media(prefers-reduced-motion:no-preference){
+ html{scroll-behavior:smooth}
+ #shell .panel,#shell .stats div,.cards article,.mc,.tile,#shell .row{animation:up .55s cubic-bezier(.2,.8,.2,1) backwards}
+ #shell :is(.panel,.row,article,.mc,.tile,.stats div):nth-child(2){animation-delay:.07s}
+ #shell :is(.panel,.row,article,.mc,.tile,.stats div):nth-child(3){animation-delay:.14s}
+ #shell :is(.panel,.row,article,.mc,.tile,.stats div):nth-child(n+4){animation-delay:.21s}
+ .app{animation:up .45s ease}.overlay.show .modal{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+ #shell button,.app button{position:relative;overflow:hidden}
+ #shell button:not(.side)::after,.app button::after{content:"";position:absolute;top:0;left:-80%;width:45%;height:100%;background:linear-gradient(100deg,transparent,#ffffff66,transparent);transform:skewX(-20deg);transition:left .5s;pointer-events:none}
+ #shell button:not(.side):hover::after,.app button:hover::after{left:140%}
+ #shell button:active,.app button:active{transform:scale(.96)}
+ .mc,.cards article,.tile{transition:transform .25s,box-shadow .25s,border-color .25s}.mc:hover{transform:translateY(-4px);box-shadow:0 10px 26px #ff465555}
+}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}@keyframes pop{from{opacity:0;transform:scale(.85)}}
+</style>
 </body></html><style>
 /* Compact sign-in / registration controls */
 #auth{gap:7px;max-width:410px;width:100%;align-items:flex-start;}
@@ -593,4 +630,22 @@ body::before{background:linear-gradient(#05070db3,#05070dd9),url("https://images
   #auth .pane.open h2{font-size:18px;}
   #auth .pane.open input{font-size:12px;min-height:29px;}
 }
+</style>
+<style>
+.coin .face,.coin .face.tail{transform:none;backface-visibility:visible;-webkit-backface-visibility:visible}
+.coin .face.tail{visibility:hidden}
+.coin.landed .face{animation:flash .8s ease-out}
+@keyframes flash{30%{box-shadow:0 0 0 14px #ffd35b44,0 0 70px #ffd35b}}
+.confetti{position:fixed;top:-16px;width:9px;height:15px;z-index:20;pointer-events:none}
+#shell .credit{margin-top:24px;text-align:center}.credit b{color:#ff4655}
+#shell.still,#shell.still *:not(#new){animation:none!important}
+@media(prefers-reduced-motion:no-preference){
+ .map,.team,.panel,input,select,.winnerbar button,.tossmode button,.mode,.mc .side{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s,background-color .3s,opacity .3s,filter .3s}
+ .map img{transition:transform .5s ease,filter .4s}.map:not(.locked):hover img{transform:scale(1.12)}
+ .map.hit{animation:hit .55s cubic-bezier(.2,1.4,.4,1)}
+ .overlay.show{animation:fade .25s ease}
+ .feed div:first-child{animation:slidein .4s ease}
+}
+@keyframes hit{0%{transform:scale(1.12);filter:brightness(2)}}
+@keyframes fade{from{opacity:0}}@keyframes slidein{from{opacity:0;transform:translateX(-18px)}}
 </style>
