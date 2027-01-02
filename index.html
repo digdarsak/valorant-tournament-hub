@@ -359,7 +359,7 @@ function glide(id){const el=$(id),run=++glideRun,from=scrollY,max=document.docum
  const step=now=>{if(run!==glideRun)return;start??=now;const p=Math.min(1,(now-start)/time),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
   scrollTo({top:from+(to-from)*e,behavior:"instant"});
   if(p<1)return requestAnimationFrame(step);
-  if(id!=="top")el.animate([{boxShadow:"inset 6px 0 0 #ff4655",background:"#ff46552e"},{boxShadow:"inset 6px 0 0 #ff465500",background:"#ff465500"}],{duration:1100,easing:"ease-out"})};
+  if(id!=="top"&&!el.closest(".ix"))el.animate([{boxShadow:"inset 6px 0 0 #ff4655",background:"#ff46552e"},{boxShadow:"inset 6px 0 0 #ff465500",background:"#ff465500"}],{duration:1100,easing:"ease-out"})};
  requestAnimationFrame(step)}
 
 function sure(msg,only){return new Promise(done=>{const d=document.createElement("div");d.className="overlay show ask";
@@ -1239,8 +1239,8 @@ body::before{background:linear-gradient(#05070db3,#05070dd9),url("https://images
 </style>
 <style>
 .topbar{display:flex;justify-content:space-between;gap:10px;padding-top:14px}
-html body :is(#shell,.app,#modal) button:not(.side):not(.nav *),html body #back{color:#ece8e1;background:#141c2a;box-shadow:inset 0 0 0 1px #ffffff40,inset 0 -2px 0 #ff4655;border:0;clip-path:none;border-radius:8px}
-html body :is(#shell,.app,#modal) button:not(.side):not(.nav *):not(:disabled):hover,html body #back:hover{background:#3a1c29;box-shadow:inset 0 0 0 1px #ff4655,0 8px 22px #ff465540}
+html body :is(#shell,.app,#modal) button:not(.side):not(.nav *):not(:where(.ix *)),html body #back{color:#ece8e1;background:#141c2a;box-shadow:inset 0 0 0 1px #ffffff40,inset 0 -2px 0 #ff4655;border:0;clip-path:none;border-radius:8px}
+html body :is(#shell,.app,#modal) button:not(.side):not(.nav *):not(:where(.ix *)):not(:disabled):hover,html body #back:hover{background:#3a1c29;box-shadow:inset 0 0 0 1px #ff4655,0 8px 22px #ff465540}
 html body :is(#shell,.app,#modal) button:is(#new,#go,#save,#nx,#sold,#send,#pfsave,.active,.on,.sel):not(.side){background:#c52b3c;color:#fff;box-shadow:inset 0 0 0 1px #ff8c96,0 6px 20px #ff465540}
 html body :is(#shell,.app,#modal) button.def:not(.side){box-shadow:inset 0 0 0 1px #1fd6c8,inset 0 -2px 0 #1fd6c8}
 </style>
