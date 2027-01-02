@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Esports Tournament Hub</title>
+<title>IKARIX — Esports Tournament Hub</title>
+<meta name="description" content="Explore Valorant brackets, live player auctions and BGMI standings. Try an interactive bracket or follow the full demo by Digdarsak Panda.">
+<meta name="author" content="Digdarsak Panda">
+<meta name="theme-color" content="#0b0b10">
+<meta property="og:title" content="IKARIX — Esports Tournament Hub">
+<meta property="og:description" content="From the first auction bid to the grand final. Try a sample bracket and explore a complete BGMI event.">
+<meta property="og:image" content="https://digdarsak.github.io/valorant-tournament-hub/identity/arena.webp">
+<link rel="icon" href="identity/mark.svg">
+<link rel="stylesheet" href="identity/hub.css">
 <script>
 // Old public screen links continue to work with the independent read-only page.
 (()=>{const q=new URLSearchParams(location.search);if(q.get("screen")){document.documentElement.style.visibility="hidden";const u=new URL("auction-screen.html",location.href);u.search=q.toString();location.replace(u.href)}})();
@@ -360,38 +368,66 @@ function sure(msg,only){return new Promise(done=>{const d=document.createElement
  d.querySelector(".yes").onclick=()=>end(true);if(!only)d.querySelector(".no").onclick=()=>end(false);
  d.onkeydown=e=>{if(e.key==="Escape")end(false)};document.body.append(d);d.querySelector("button").focus()})}
 function alert(msg){sure(msg,true)}
-function signIn(g){t=null;const v=g===true&&!!user;if(v)game="v";mark(v?"val":"home");show(`<div class="land${v?" val":""}">
-<nav class="nav"><b>${v?"VALORANT<span>HUB</span>":"ESPORTS <span>TOURNAMENT HUB</span>"}</b><div><button data-go="top">Home</button><button data-go="info">Info</button><button data-go="rotation">${v?"Maps":"Games"}</button><button data-go="about">About</button><button data-go="contact">Contact</button>${user?'<button id="prof">👤 Profile</button>':'<button data-go="auth">Sign in</button>'}</div></nav>
-<header class="hero" id="top"><div><p class="kicker">// ${v?"VALORANT":"ESPORTS"} TOURNAMENT SYSTEM</p><h1>Want to start a <em>tournament?</em></h1>${v?`<p class="lead">Register your teams, toss the coin, veto the maps and watch the bracket move winners forward.</p>`:`<p class="lead">One place to host esports tournaments. Pick your game, register teams and run the bracket. Run Valorant or BGMI events.</p>`}<div id="auth"><div class="pane" id="pR"></div><div class="pane" id="pS"></div></div></div></header>
-${v?`<div class="stats"><div><b>${ALL_MAPS.length}</b>Maps supported</div><div><b>32</b>Teams maximum</div><div><b>BO3 · BO5</b>Series formats</div></div>
-`:`<div class="stats"><div><b>2</b>Games live now</div><div><b>32</b>Teams per Valorant tournament</div><div><b>16</b>Teams per BGMI lobby</div></div>`}${v?`<section id="info"><h2>How it works</h2><div class="cards">${[["Register teams","Add 2 to 32 teams, with players if you like."],["Set the bracket","Choose who faces whom in round one."],["Toss and veto","Ban, pick and choose sides, online or at LAN."],["Crown a champion","Record winners and the bracket updates itself."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("")}</div></section>
-<section id="rotation"><h2>${v?"Maps":"Valorant maps"} in rotation</h2><div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent 50%,#05070dcc),url('${images[n]||""}')">${n}</div>`).join("")}</div></section>
-`:`<section id="info"><h2>How it works</h2><div class="cards"><article><i>01</i><h3>Sign in</h3><p>Create a free account for your tournaments.</p></article><article><i>02</i><h3>Choose a game</h3><p>Open the hub for the game you are hosting.</p></article><article><i>03</i><h3>Set up your event</h3><p>Add teams and build the bracket.</p></article><article><i>04</i><h3>Run the matches</h3><p>Record results and crown a champion.</p></article></div></section>
-<section id="rotation"><h2>Games</h2><div class="cards"><article><h3>Valorant</h3><p>Live now. Brackets, coin toss, map veto and player auction.</p></article><article><h3>BGMI / PUBG Mobile</h3><p>Live now. Points table and player auction.</p></article></div></section>`}<section id="about"><h2>About me</h2><div class="panel me"><div class="avatar">DP</div><div class="bio"><h3>Digdarsak Panda</h3><div class="gname">GAMING NAME- IKARIX</div><p>BCA student at Siksha ‘O’ Anusandhan. I built Esports Tournament Hub to make running esports tournaments simple.</p><div class="chips"><span>Ex Esports Player</span></div><h4>My competitive experience</h4><div class="chips">${["VALORANT","VALORANT Mobile","BGMI","PUBG Mobile","PUBG: New State","Call of Duty"].map(x=>`<span>${x}</span>`).join("")}</div><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">Instagram · @ikarix_og</a></div></div></section>
-<section id="contact"><h2>Contact us</h2><div class="cards"><article><h3>Email</h3><p><a href="mailto:digdarsakpanda@gmail.com">digdarsakpanda@gmail.com</a></p></article><article><h3>Instagram</h3><p><a href="https://instagram.com/ikarix_og" target="_blank" rel="noopener">@ikarix_og</a></p></article><article><h3>GitHub</h3><p><a href="https://github.com/digdarsak" target="_blank" rel="noopener">github.com/digdarsak</a></p></article><article><h3>LinkedIn</h3><p><a href="https://www.linkedin.com/in/digdarsak-panda-668038372" target="_blank" rel="noopener">Connect with me</a></p></article></div></section>
-<footer>ESPORTS TOURNAMENT HUB · Self-made project, not affiliated with Riot Games.</footer></div>`);
- shell.querySelector("h1:not(.hero h1)").remove();
- each("go",glide);
- window.onart=()=>{const x=shell.querySelectorAll(".tile");x.forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent 50%,#05070dcc),url('${images[CURRENT_POOL[i]]||""}')`)};
- if(v){$("auth").innerHTML=`<div class="vm"><button id="vt" ${canHost()?"":"disabled aria-disabled='true'"}>TOURNAMENTS</button><button id="va" ${canHost()?"":"disabled aria-disabled='true'"}>PLAYER AUCTION</button></div>${canHost()?"":'<p class="hosting-notice" role="status"><b>Public hosting coming soon</b><span>Hosting is temporarily private. Register, join and bid using the event links shared by the organiser.</span></p>'}`;
-  on("vt",()=>{dash();scrollTo({top:0,behavior:"instant"})});on("va",()=>{vauction();scrollTo({top:0,behavior:"instant"})});
-  shell.querySelector('[data-go="top"]').onclick=()=>{signIn();scrollTo({top:0,behavior:"instant"})}}
- else if(user)games();else authBox(null,"");
- if(!v)document.body.classList.add("hubbg");
- if(user)on("prof",profile)}
-function games(){
- $("auth").innerHTML=`<div class="games"><button id="gv"><b>VALORANT</b><small>Tournaments and player auction</small></button><button id="gb"><b>BGMI / PUBGM</b><small>Points table and player auction</small></button></div>`;
- on("gv",()=>{signIn(true);scrollTo({top:0,behavior:"instant"})});on("gb",bgmi)}
+function signIn(g){
+ t=null;const v=g===true;if(v)game="v";mark(v?"val":"home");
+ const links='<a href="https://github.com/digdarsak/valorant-tournament-hub">Source code ↗</a><a href="https://www.linkedin.com/in/digdarsak-panda-668038372">LinkedIn ↗</a><a href="https://instagram.com/ikarix_og">Instagram ↗</a><a href="mailto:digdarsakpanda@gmail.com">Email ↗</a>';
+ const brand='<img src="identity/mark.svg" alt="" width="38" height="36">IKARIX';
+ show(`<div class="ix ${v?'val':''}" id="top">
+ <nav class="ixnav"><div class="bound"><button class="brand" data-go="top">${brand}</button>
+ <div id="ixmenu"><button data-go="top">Home</button><button data-go="rotation">${v?'Maps':'Games'}</button><button data-go="info">How it works</button><button data-go="about">Creator</button><a href="demo-preview.html">Demo ↗</a></div>
+ <button id="prof">${user?'Profile':'Sign in'} <span aria-hidden="true">↗</span></button><button id="hamb" aria-label="Menu" aria-expanded="false" aria-controls="ixmenu">☰</button></div></nav>
+ <div class="hero ixhero"><div class="bound"><p class="kicker">${v?'Valorant tournament system':'Competitive gaming platform'}</p>
+ <h1>${v?'VALORANT <em>HUB</em>':'ESPORTS<br>TOURNAMENT <em>HUB</em>'}</h1>
+ <p class="lead">${v?'Build your squad, veto maps and follow the bracket through the grand final.':'Live player auctions, map vetoes and tournament brackets for Valorant and BGMI.'}</p>
+ <div class="actions">${v&&canHost()?'<button id="vt" class="primary">Tournaments →</button><button id="va">Player auction</button>':`<button class="primary" data-go="rotation">${v?'Explore maps':'Explore games'} <span>↓</span></button><button data-go="info"><i class="playmark"></i>Try demo</button>`}</div>
+ ${v&&!canHost()?'<small>Hosting is private. Players and team owners can join through event links.</small><div hidden><button disabled id="vt">Tournaments</button><button disabled id="va">Player auction</button></div>':''}
+ </div></div>
+ <div class="bound">
+ <section id="rotation"><h2>${v?'Maps in rotation':'Choose your game'}</h2>
+ ${v?`<div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent,#070910e8),url('${images[n]||""}')">${n}</div>`).join('')}</div>`:
+ `<div class="options"><button id="gv"><strong>VALORANT</strong><span>Map veto · Brackets · Auction</span><b>Open hub →</b></button><button id="gb"><strong>BGMI</strong><span>PUBG Mobile · Standings · Auction</span><b>Open hub →</b></button></div>`}
+ </section>
+ ${v?'<div class="stats"><div><b>'+ALL_MAPS.length+'</b>Maps supported</div><div><b>32</b>Teams maximum</div><div><b>BO3 · BO5</b>Series formats</div></div>':''}
+ <section id="info"><h2>How it works</h2><div class="cards">${[['Join an event','Use the organiser’s link to register as a player or team owner. Hosting is currently private.'],['Draft a squad','Team owners bid with virtual points. Spectators follow the auction on the big screen.'],['Run the matches','Choose maps and record series results in Valorant, or track placements and finishes in BGMI.']].map(([h,x])=>`<article><h3>${h}</h3><p>${x}</p></article>`).join('')}</div>
+ <div class="lab"><div><h3>Try a Valorant bracket</h3><p>Pick a winner in each semifinal, then play out the final. These sample results stay here.</p><button id="againDemo">Reset bracket</button></div><div id="practice"></div></div>
+ <a class="tour" href="demo-preview.html">See the BGMI walkthrough from auction to standings ↗</a></section>
+ <section id="about"><h2>Meet the creator</h2><h3>Digdarsak Panda <span>/ IKARIX</span></h3>
+ <p>I’m a BCA student at Siksha ‘O’ Anusandhan and a former competitive player. I built this hub to connect the parts of a tournament that usually live in separate tools, from drafting squads to publishing the final results.</p>
+ <p>Built with JavaScript, Firebase Authentication, Firestore and Canvas. The auction shares one countdown deadline across screens, and the bracket advances winners from recorded map scores.</p>
+ <div id="contact">${links}</div></section>
+ <footer>IKARIX · Built by Digdarsak Panda <span>Independent community project. Unaffiliated with Riot Games or KRAFTON.</span></footer></div>
+ ${user?'':'<dialog id="login" aria-label="Account access"><button id="dismiss" aria-label="Close">×</button><div id="auth"><div id="pS"></div><div id="pR"></div></div></dialog>'}</div>`);
+ shell.firstElementChild.remove();
+ const closeNav=()=>{$("ixmenu").classList.remove("expanded");$("hamb").setAttribute("aria-expanded","false")};
+ on("hamb",()=>$("hamb").setAttribute("aria-expanded",String($("ixmenu").classList.toggle("expanded"))));
+ each("go",id=>{closeNav();if(id==="top"&&v){signIn();toTop();return}if(matchMedia("(prefers-reduced-motion: reduce)").matches)$(id).scrollIntoView();else glide(id)});
+ on("prof",user?profile:()=>{closeNav();$("login").showModal();authBox(false,"");$("u")?.focus()});
+ if(!user)on("dismiss",()=>$("login").close());
+ window.onart=()=>{shell.querySelectorAll(".tile").forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent,#070910e8),url('${images[CURRENT_POOL[i]]||""}')`)};
+ if(v){on("vt",()=>{dash();toTop()});on("va",()=>{vauction();toTop()})}
+ else{document.body.classList.add("hubbg");on("gv",()=>{signIn(true);toTop()});on("gb",()=>{bgmi();toTop()})}
+ const sample={slots:[0,1,2,3],w:{}},names=["Crimson Vipers","Nova Esports","Iron Wolves","Shadow Legion"],G=graph(sample);
+ function paintDemo(){
+  const match=id=>{const m=G.M[id],ids=[val(sample,G,m.a),val(sample,G,m.b)];
+   return '<div>'+ids.map(i=>`<button data-match="${id}" data-index="${i}" aria-pressed="${sample.w[id]===i&&i!=null}" ${i==null||ids.some(x=>x==null)?'disabled':''}>${names[i]||'TBD'}</button>`).join('')+'</div>'};
+  const winner=champion(sample);
+  $("practice").innerHTML=`<div>Semifinals${match("0-0")}${match("0-1")}</div><div>Final${match("1-0")}<div role="status">${winner===null?'':'Champion · '+names[winner]}</div></div>`;
+  shell.querySelectorAll("[data-match]").forEach(b=>b.onclick=()=>{const {match,index}=b.dataset;if(sample.w[match]===+index)return;if(match!=="1-0")delete sample.w["1-0"];sample.w[match]=+index;paintDemo();$("practice").querySelector(`[data-match="${match}"][data-index="${index}"]`)?.focus({preventScroll:true})})
+ }
+ on("againDemo",()=>{sample.w={};paintDemo()});paintDemo()
+}
 let game="v";
 const toTop=()=>scrollTo({top:0,behavior:"instant"});
 const goHub=()=>{game==="b"?bgmi():signIn(true);toTop()};
 const PP=[10,6,5,4,3,2,1,1],BMAPS=["Erangel","Miramar","Rondo"];
 function bgmi(){signIn(true);game="b";mark("bgmi");window.onart=null;document.body.classList.add("bgmibg");
  const q=x=>shell.querySelector(x);
- q(".nav b").innerHTML="BGMI <span>HUB</span>";q(".kicker").textContent="// BGMI TOURNAMENT SYSTEM";
+ q(".ix").classList.add("pubg");q(".ixhero h1").innerHTML="BGMI <em>HUB</em>";q(".kicker").textContent="BGMI / PUBG Mobile";
  q(".lead").textContent="Register your squads, record every match and let the points table rank them by placement and finishes.";
  q(".stats").innerHTML="<div><b>3</b>Esports maps</div><div><b>16</b>Teams per lobby</div><div><b>10 PTS</b>For a chicken dinner</div>";
- q("#info .cards").innerHTML=[["Register squads","Add 2 to 16 teams."],["Play matches","Pick Erangel, Miramar or Rondo."],["Enter results","Record each team's placement and finishes."],["Crown a champion","The points table ranks teams for you."]].map(([h,x],i)=>`<article><i>0${i+1}</i><h3>${h}</h3><p>${x}</p></article>`).join("");
+ q(".lab").hidden=true;
+ const tour=q(".actions [data-go=info]");if(tour)tour.onclick=()=>location.href="demo-preview.html";
+ q("#info .cards").innerHTML=[["Register squads","Add 2 to 16 teams."],["Play matches","Pick Erangel, Miramar or Rondo."],["Enter results","Record each team's placement and finishes."],["Crown a champion","The points table ranks teams for you."]].map(([h,x],i)=>`<article><h3>${h}</h3><p>${x}</p></article>`).join("");
  q("#rotation h2").textContent="Esports map rotation";
  // User-selected remote map artwork. The original local illustrations and
  // solid gradients remain underneath it in case a remote image is blocked or unavailable.
@@ -576,16 +612,17 @@ function profile(){
  on("pfout",signOut);on("pfclose",closeEditor)}
 addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").querySelector(".pf"))closeEditor()});
 function authBox(reg,email){
+ if(!fb){$("auth").innerHTML='<p role="alert">Sign-in is unavailable. Check your connection and reload the page.</p>';return}
  [["pR",true,"REGISTER NOW"],["pS",false,"SIGN IN"]].forEach(([id,isReg,label])=>{const el=$(id),open=reg===isReg;
   el.className="pane"+(open?" open":reg===null?"":" closed");
-  el.innerHTML=open?`<div class="body"><h2>${isReg?"REGISTER":"SIGN IN"}</h2><input id="u" type="email" placeholder="Your email" autocomplete="email"><input id="p" type="password" placeholder="${isReg?"Create a password (6+ characters)":"Password"}">${isReg?'<input id="p2" type="password" placeholder="Confirm password">':""}<p id="msg" role="alert" style="color:#ff8c96"></p><button id="go">${isReg?"CREATE ACCOUNT":"SIGN IN"}</button><p class="muted">Saved under your email in this browser only.</p></div>`:`<button class="tab">${label}</button>`;
+  el.innerHTML=open?`<div class="body"><h2>${isReg?"REGISTER":"SIGN IN"}</h2><input id="u" aria-label="Email" type="email" placeholder="Your email" autocomplete="email"><input id="p" aria-label="Password" autocomplete="${isReg?'new-password':'current-password'}" type="password" placeholder="${isReg?"Create a password (6+ characters)":"Password"}">${isReg?'<input id="p2" aria-label="Confirm password" autocomplete="new-password" type="password" placeholder="Confirm password">':""}<p id="msg" role="alert" style="color:#ff8c96"></p><button id="go">${isReg?"CREATE ACCOUNT":"SIGN IN"}</button><p class="muted">Saved under your email in this browser only.</p></div>`:`<button class="tab">${label}</button>`;
   if(!open)el.firstChild.onclick=()=>authBox(isReg,$("u")?$("u").value.trim():"")});
  if(reg===null)return;
  $("u").value=email;
  const say=m=>$("msg").textContent=m;
  $("u").oninput=()=>say("");
  if(fb){$("go").insertAdjacentHTML("afterend",`<button id="goog">CONTINUE WITH GOOGLE</button>${reg?"":'<button id="forgot">FORGOT PASSWORD</button>'}`);
-  $("msg").nextElementSibling.parentNode.querySelector(".muted").textContent="Your tournaments sync to any device you sign in on.";
+  $("msg").nextElementSibling.parentNode.querySelector(".muted").textContent="Hosting is private. Join an event using the link from its organiser.";
   on("goog",()=>fb.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say(e.message)));
   if(!reg)on("forgot",()=>fb.auth.sendPasswordResetEmail($("u").value.trim()).then(()=>say("If that email is registered, a reset link is on its way.")).catch(()=>say("Enter your email first.")))}
  on("go",async()=>{const u=$("u").value.trim().toLowerCase(),p=$("p").value,users=load("vt_users",{}),has=Object.hasOwn(users,u);
@@ -1150,7 +1187,7 @@ body::before{background:linear-gradient(#05070db3,#05070dd9),url("https://images
 <style>.apn{--c:#ff4655;text-align:left}.apn h3{margin:0 0 8px;font-size:24px}.apn p{margin:4px 0}.apn-top,.apn-box{background:color-mix(in srgb,var(--c) 16%,#06040a);border:1px solid color-mix(in srgb,var(--c) 47%,transparent);border-radius:12px;padding:14px;margin-bottom:12px}
 .apn-top{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.apn-img{width:110px;height:110px;object-fit:cover;border-radius:10px}.apn-bid{margin-left:auto;text-align:center}.apn-bid b{display:block;font:700 56px/1 Teko,Impact,sans-serif;color:color-mix(in srgb,var(--c) 55%,#fff)}
 .apn-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}#shell .apn button{width:100%;margin:4px 0;background:var(--c);color:#fff}#shell .apn .apn-g{background:#146b45}#shell .apn .apn-o{background:#8a5410}#shell .apn .apn-r{background:#a31f45}#shell .apn button:disabled{opacity:.4}
-.apn table{width:100%;border-collapse:collapse}.apn td,.apn th{padding:8px 4px;border-bottom:1px solid #ffffff1f;text-align:left}</style></body></html><style>
+.apn table{width:100%;border-collapse:collapse}.apn td,.apn th{padding:8px 4px;border-bottom:1px solid #ffffff1f;text-align:left}</style><style>
 /* Compact sign-in / registration controls */
 #auth{gap:7px;max-width:410px;width:100%;align-items:flex-start;}
 #auth .pane{flex:1 1 0;}
@@ -1271,3 +1308,5 @@ body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https:/
 @media(max-width:650px){#shell .poster-labels{grid-template-columns:1fr 1fr}#shell .poster-labels button{grid-column:1/-1}}
 @media(max-width:400px){#shell .poster-labels{grid-template-columns:1fr}}
 </style>
+
+</body></html>

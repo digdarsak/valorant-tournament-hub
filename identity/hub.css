@@ -1,0 +1,108 @@
+body:has(#shell>.ix)::before,body:has(#shell>.ix)::after{display:none}
+#shell:has(>.ix){padding:0!important}
+#shell .ix{--accent:#ff4556;--line:#2c2c35;background:#0b0b10;color:#faf9f7;font:16px/1.55 Arial,sans-serif;min-height:100vh;text-align:left}
+#shell .ix .bound{width:min(88%,1360px);margin:auto}
+#shell .ix :is(button,a){text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;color:inherit;background:none;border:0;border-radius:0;box-shadow:none;letter-spacing:0;font:700 14px "Hub Body",Arial,sans-serif;text-transform:none;padding:0;margin:0;cursor:pointer;clip-path:none;transform:none;filter:none;transition:color .18s,background-color .2s,border-color .2s}
+#shell .ix :is(button,a):hover{color:var(--accent)}
+#shell .ix :is(button,a,input):focus-visible{outline:3px solid #80e5ff;outline-offset:3px}
+#shell .ix button::after{display:none}
+.ixnav{position:sticky;top:0;z-index:8;background:#0b0b10f5;border-bottom:1px solid #ffffff1a;backdrop-filter:blur(12px)}
+.ixnav .bound,#ixmenu,.ix .actions,.ix #contact,.ix footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.ixnav .bound{height:76px}
+#shell .ix .brand{font:italic 700 32px "Hub Poster",Impact,sans-serif;letter-spacing:1px}
+#ixmenu{gap:clamp(18px,3vw,52px);color:#cac9d0}
+#shell .ix #prof{padding:11px 21px;border:1px solid #ffffff55;border-radius:5px}
+.ix #prof span{color:var(--accent);font-size:17px}
+#shell .ix #hamb{display:none}
+#shell .ix .ixhero{display:flex;align-items:center;min-height:clamp(485px,41vw,690px);padding:60px 0 72px;background:linear-gradient(0deg,#0b0b10,transparent 19%),linear-gradient(90deg,#09090ee8,transparent 72%),url(arena.webp) center center/cover}
+#shell .ix.val .ixhero{background-image:linear-gradient(0deg,#0b0b10,transparent 24%),linear-gradient(90deg,#09090ef5,transparent 90%),url(game0.webp);min-height:430px}
+#shell .ix.val.pubg{--accent:#ffad48}
+#shell .ix.val.pubg .ixhero{background-image:linear-gradient(0deg,#0b0b10,transparent 24%),linear-gradient(90deg,#09090ef5,transparent 90%),url(game1.webp)}
+#shell .ix .kicker{color:#eee;display:flex;align-items:center;gap:12px;font:700 12px "Hub Body",Arial;letter-spacing:2.5px;text-transform:uppercase;margin:0 0 19px}
+.ix .kicker:before,.ix h2:before{content:"";width:27px;height:13px;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 10px);transform:skew(-23deg);display:inline-block}
+#shell .ix .ixhero h1{font:italic 700 clamp(68px,7.45vw,122px)/.94 "Hub Poster",Impact,sans-serif;color:#faf8f4;text-shadow:none;text-align:left;letter-spacing:-.022em;margin:0 0 23px;padding:0;border:0;max-width:none;animation:none}
+#shell .ix em,#shell .ix #about h3 span{color:var(--accent)}
+#shell .ix .lead,#shell .ix section p{font:400 17px/1.65 Arial,sans-serif;color:#c4c4ce;margin:0;max-width:465px}
+#shell .ix .actions{margin:30px 0 0;justify-content:flex-start;flex-wrap:wrap;gap:14px}
+#shell .ix .actions button,#shell .ix #againDemo,#shell .ix #auth button{padding:15px 24px;border:1px solid #ffffff55;border-radius:5px;background:#101016b3;color:white;min-height:51px}
+#shell .ix .actions button.primary,#shell .ix #auth #go{background:var(--accent);color:#09090e;border-color:transparent}
+#shell .ix .actions button:hover,#shell .ix #auth button:hover,#shell .ix #prof:hover,#shell .ix #againDemo:hover{background:#fff;color:#09090e}
+.ix .primary span{font:20px/1 Arial}.ix .playmark{border:6px solid transparent;border-left:9px solid currentColor;width:0;margin-right:-4px}
+.ix small{display:block;margin:20px 0 0;color:#ccc;max-width:430px}
+#shell .ix section{padding:54px 0;border-top:1px solid var(--line);min-height:0;display:block}
+#shell .ix #rotation{padding:28px 0 56px;border:0}
+#shell .ix section h2{display:flex;align-items:center;gap:15px;margin:0 0 24px;padding:0;text-align:left;border:none;font:italic 700 clamp(32px,3vw,48px)/1.1 "Hub Poster",Impact,sans-serif;letter-spacing:.2px;text-transform:uppercase}
+.ix h2:before{width:6px;height:.78em;background:var(--accent);transform:skew(-12deg)}
+.ix .options{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+#shell .ix .options button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:clamp(20px,2.3vw,38px);min-height:clamp(190px,16vw,255px);border:1px solid #ffffff26;border-radius:10px;background:linear-gradient(90deg,#07080bec,#07080b66 50%,transparent 78%),url(game0.webp) 70% center/cover;gap:9px;transition:transform .25s,border-color .25s}
+#shell .ix .options #gb{background-image:linear-gradient(90deg,#07080bec,#07080b66 50%,transparent 78%),url(game1.webp);--accent:#ffb15e}
+#shell .ix .options button:hover{color:white;transform:translateY(-4px);border-color:var(--accent)}
+.ix .options strong{font:italic 700 clamp(36px,3.7vw,59px)/1 "Hub Poster",Impact,sans-serif}
+.ix .options span{font:14px/1.5 Arial;color:#ddd;max-width:64%}
+.ix .options b{color:var(--accent);margin-top:14px}
+#shell .ix .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
+#shell .ix article,#shell .ix .lab{background:#14141c;border:1px solid var(--line);border-radius:8px;padding:25px;box-shadow:none;transform:none}
+#shell .ix section h3{font:700 23px/1.25 "Hub Body",Arial;margin:0 0 10px;color:white;letter-spacing:0;text-transform:none}
+#shell .ix section p{font-size:16px;color:#bbbcc8}
+.ix .lab,#practice{display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:28px;margin:22px 0}
+#practice{grid-template-columns:1fr 1fr;margin:0;color:#c9c9d2;font:700 15px "Hub Body",Arial}
+#practice>div>div{margin:10px 0;border-radius:5px;overflow:hidden}
+#shell .ix #practice button{display:flex;justify-content:flex-start;width:100%;padding:12px;background:#232431;border-bottom:1px solid #161720}
+#shell .ix #practice button:is(:hover,[aria-pressed=true]){background:#a5243a;color:white}
+#practice [role=status]{color:#7befbf}
+#shell .ix #againDemo{margin-top:16px;min-height:40px;padding:8px 16px}
+#shell .ix #contact{justify-content:flex-start;margin-top:24px;flex-wrap:wrap;gap:24px}
+#shell .ix a.tour,#shell .ix #contact a{color:#ff7885}
+#shell .ix #about p{max-width:780px;margin-top:12px}
+#shell .ix footer{border-top:1px solid var(--line);padding:28px 0;flex-wrap:wrap;color:#a7a6b2;font:13px/1.5 Arial;letter-spacing:0;text-transform:none}
+.ix #login{background:#16161f;color:white;width:min(420px,94vw);border:1px solid #ffffff38;padding:28px;border-radius:12px}
+.ix #login::backdrop{background:#030409cd;backdrop-filter:blur(6px)}
+#shell .ix #dismiss{position:absolute;right:16px;top:12px;font:28px Arial;z-index:2}
+#shell .ix #auth{display:flex;flex-direction:column}
+#shell .ix #auth>.pane{width:100%!important;max-width:none;flex:auto!important;background:none;border:none;transition:none;box-shadow:none;padding:0;clip-path:none}
+#shell .ix #auth .pane.open{order:-1}
+#shell .ix #auth .pane h2{font:italic 700 38px "Hub Poster",Impact;text-align:left}
+#shell .ix #auth .pane input{font:16px Arial;padding:12px;background:#23242f}
+#shell .ix #auth .pane button{width:100%;margin-top:9px;min-height:44px;padding:10px}
+#shell .ix #auth .pane.closed{max-height:none!important}
+#shell .ix #auth .pane p{font:14px/1.5 Arial;margin:10px 0}
+#shell .ix #auth #forgot{background:none;border:none;color:#ff8391}
+#shell .ix .tile{font:italic 700 29px "Hub Poster",Impact;border-color:var(--accent);border-radius:6px}
+#shell .ix .stats div{background:#17171f;border:1px solid var(--line)}
+#shell .ix .stats b{color:var(--accent)}
+@media(max-width:850px){
+#shell .ix #hamb{display:block;font-size:23px}
+.ixnav .bound{height:66px}#shell .ix #prof{margin-left:auto}
+#ixmenu{display:none;position:absolute;top:100%;left:0;right:0;background:#141419;padding:24px;box-shadow:0 20px 30px #0006}
+#ixmenu.expanded{display:flex;flex-wrap:wrap}
+.ix .lab,.ix .options{grid-template-columns:1fr}
+#shell .ix .ixhero{background-position:66% center}
+#shell .ix .ixhero h1{font-size:8vw}
+}
+@media(max-width:600px){
+#shell .ix .bound{width:90%}#shell .ix .brand{font-size:25px;gap:6px}#shell .ix .brand img{width:30px}
+#shell .ix #prof{padding:8px 12px}
+#shell .ix .ixhero{background-position:77% top;background-size:cover,cover,auto 305px;background-repeat:no-repeat;background-image:linear-gradient(0deg,#0b0b10 48%,transparent 82%),linear-gradient(90deg,#0a0b10a1,transparent),url(arena.webp);padding:196px 0 25px;min-height:0}
+#shell .ix.val .ixhero{background-size:cover,cover,auto 220px;background-position:74% top;min-height:0}
+#shell .ix .ixhero h1{font-size:10.8vw;margin-bottom:16px}
+#shell .ix .lead{font-size:15px}
+#shell .ix .actions{gap:9px;margin-top:22px}
+#shell .ix .actions button{font-size:13px;padding:12px 14px;min-height:46px}
+#shell .ix .kicker{font-size:10px;letter-spacing:1.5px;margin-bottom:12px}
+#shell .ix .lab{padding:16px}#practice{gap:8px}
+#shell .ix #practice button{font-size:12px;padding:9px}
+#shell .ix .options button{background-position:72% center}
+#shell .ix section{padding:36px 0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#shell .ix [hidden]{display:none!important}
+#shell .ix .ixhero h1 em{font-style:italic}
+#shell .ix .ixhero .bound{flex:none}
+#shell .ix #about{justify-content:flex-start}
+#shell .ix .tiles{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+#shell .ix .tile{background-color:#21212d}
+#shell .ix .lab>div{min-width:0}
+#shell .ix nav button.brand{min-width:0}
+#shell .ix #login .pane.closed button.tab{font-size:14px!important}
+#shell .ix #login .pane.closed{min-height:52px!important}
+#shell .ix #login #auth .pane .body{display:block;opacity:1;transform:none}
