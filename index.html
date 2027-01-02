@@ -304,7 +304,19 @@ if(new URLSearchParams(location.search).get("screen"))return;
 const app=document.querySelector("main.app"),shell=$("shell");
 const back=document.createElement("button");back.id="back";back.textContent="BACK TO BRACKET";app.before(back);
 let user=null,data=null,t=null,key=null,ref=null,unsub=null,hostUID=null;
-const fb=FIREBASE_CONFIG.apiKey&&window.firebase?(firebase.initializeApp(FIREBASE_CONFIG),{auth:firebase.auth(),db:firebase.firestore()}):null;
+const demoMode=new URLSearchParams(location.search).get("demo")==="1";
+const demoStore="hub_demo_v1";
+let demoSpeed=1;
+const demoAuctions={};
+function demoExit(){const u=new URL(location.href);u.search="";location.href=u.href}
+function demoHome(){t=null;show(`<div class="panel"><h2>DEMO TOURNAMENT MODE</h2><p>Local practice only. No real registrations or cloud writes.</p><button id="dv">VALORANT AUCTION</button><button id="db">BGMI AUCTION</button><button id="dt">VALORANT BRACKETS</button><button id="dp">BGMI STANDINGS</button><button id="dx">EXIT DEMO</button><button id="dr">RESET DEMO</button></div>`);on("dv",()=>vauction("v"));on("db",()=>vauction("b"));on("dt",dash);on("dp",blist);on("dx",demoExit);on("dr",async()=>{if(await sure("Reset all local demo data?")){localStorage.removeItem(demoStore);location.reload()}})}
+function seedDemo(bg){const id=bg?"bgmi_demo":"demo_v",N=bg?16:8,squad=bg?5:6,P={},T={},teams={},sold={};
+const names=["Nova","Phantom","Titan","Vortex","Ember","Pulse","Raven","Atlas","Orbit","Storm","Echo","Frost","Apex","Blaze","Zenith","Onyx"];
+for(let i=0;i<N;i++){const tid="team"+i,k="p"+i+"_0";T[tid]={name:names[i],iglId:k};teams[tid]={name:names[i],logo:"",coach:"",iglId:k,left:45000,squad:[{n:names[i]+"Lead",p:5000,id:k}]};sold[k]=tid;
+for(let j=0;j<squad;j++){const p="p"+i+"_"+j,ign=j?names[i]+"_"+j:names[i]+"Lead";P[p]={name:"Demo "+ign,ign,role:(bg?["IGL","Assaulter","Support","Scout","Sniper"]:["IGL","Duelist","Initiator","Controller","Sentinel","Flex"])[j],rank:bg?"Ace":"Diamond 2",agents:[],status:"ok",photo:""}}}
+return {id,P,T,A:{name:"DEMO · "+(bg?"BGMI":"Valorant"),open:false,until:0,started:false,ended:false,squad,purse:50000,igl:5000,base:1000,inc:500,secs:8,teams,sold,unsold:[],lot:null,last:null}}}
+
+const fb=!demoMode&&FIREBASE_CONFIG.apiKey&&window.firebase?(firebase.initializeApp(FIREBASE_CONFIG),{auth:firebase.auth(),db:firebase.firestore()}):null;
 if(fb&&new URLSearchParams(location.search).get("lp")==="1")fb.db.settings({experimentalForceLongPolling:true,experimentalAutoDetectLongPolling:false,merge:true});
 fb&&fb.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 // Hosting authorisation is determined by Firestore. The hashed owner fallback keeps
@@ -312,7 +324,7 @@ fb&&fb.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{})
 // The digest is a UI convenience, not a replacement for server-side security.
 const OWNER_HOST_DIGEST="9c0c6e8b421122e40a3303fba5419f4c7d383081bbd4be39b53630b31261fd7c";
 const hostingMessage="Public hosting coming soon. Tournament and auction hosting are temporarily reserved for the organiser. You can still register, join and bid using event links.";
-const canHost=()=>!!(fb&&user&&hostUID&&fb.auth.currentUser?.uid===hostUID&&fb.auth.currentUser.emailVerified===true);
+const canHost=()=>demoMode||!!(fb&&user&&hostUID&&fb.auth.currentUser?.uid===hostUID&&fb.auth.currentUser.emailVerified===true);
 function requireHost(){if(canHost())return true;alert(hostingMessage);return false}
 async function hostingAccess(u){
  if(!u?.uid||u.emailVerified!==true)return false;
@@ -357,7 +369,7 @@ function record(view,section="",dialog=""){
 }
 const mark=v=>{
  currentView=v;
- if(user)sessionStorage.setItem("vt_view",v.startsWith("setup:")?"dash":v);
+ if(user&&!demoMode)sessionStorage.setItem("vt_view",v.startsWith("setup:")?"dash":v);
  if(!restoring)record(v);
 };
 function visitSection(id){
@@ -414,7 +426,7 @@ function go(v){const [p,a,b]=(v||"").split(":");
  else if((p==="t"||p==="play")&&data.list[a]){game="v";t=data.list[a];activeMaps=[...t.maps];bracket();if(p==="play"&&t.slots){const g=graph(t),m=g.M[b];if(m&&[m.a,m.b].every(slot=>t.teams[val(t,g,slot)]))play(b)}}
  else if(p==="t"||p==="play")dash();else if(p==="bview"||p==="bposter")blist();else signIn()}
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const save=()=>{if(!canHost())return;ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
+const save=()=>{if(demoMode){localStorage.setItem(demoStore,JSON.stringify({data,auctions:demoAuctions}));return}if(!canHost())return;ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 function show(html){astop();document.body.classList.remove("hubbg","bgmibg");if(esub){esub();esub=null}app.hidden=back.hidden=true;shell.hidden=false;key=null;$("overlay").classList.remove("show");const view=(t?t.name:"")+(html.match(/class="step">([^<]*)/)?.[1]??html.slice(0,30));shell.classList.toggle("still",shell.dataset.view===view);shell.dataset.view=view;shell.innerHTML=`<h1>${t?esc(t.name):"ESPORTS TOURNAMENT HUB"}</h1>`+html}
@@ -437,13 +449,13 @@ function sure(msg,only){return new Promise(done=>{const d=document.createElement
  d.querySelector(".yes").onclick=()=>end(true);if(!only)d.querySelector(".no").onclick=()=>end(false);
  d.onkeydown=e=>{if(e.key==="Escape")end(false)};document.body.append(d);d.querySelector("button").focus()})}
 function alert(msg){sure(msg,true)}
-function signIn(g,asBgmi=false){
+function signIn(g,asBgmi=false){if(demoMode)return demoHome();
  t=null;const v=g===true;if(v)game="v";mark(asBgmi?"bgmi":v?"val":"home");
  const links='<a href="https://github.com/digdarsak/valorant-tournament-hub">Source code ↗</a><a href="https://www.linkedin.com/in/digdarsak-panda-668038372">LinkedIn ↗</a><a href="https://instagram.com/ikarix_og">Instagram ↗</a><a href="mailto:digdarsakpanda@gmail.com">Email ↗</a>';
  const brand='<img src="/valorant-tournament-hub/identity/mark.svg?v=3" alt="" width="38" height="36"><span>Esports Tournament Hub</span>';
  show(`<div class="ix ${v?'val':''}" id="top">
  <nav class="ixnav"><div class="bound"><button class="brand" data-go="top">${brand}</button>
- <div id="ixmenu"><button data-go="top">Home</button><button data-go="rotation">${v?'Maps':'Games'}</button><button data-go="info">How it works</button><button data-go="about">Creator</button><a href="demo-preview.html">Demo ↗</a></div>
+ <div id="ixmenu"><button data-go="top">Home</button><button data-go="rotation">${v?'Maps':'Games'}</button><button data-go="info">How it works</button><button data-go="about">Creator</button><a href="demo-preview.html">Demo ↗</a><a href="?demo=1">Interactive demo ↗</a></div>
  <button id="prof">${user?'Profile':'Sign in'} <span aria-hidden="true">↗</span></button><button id="hamb" aria-label="Menu" aria-expanded="false" aria-controls="ixmenu">☰</button></div></nav>
  <div class="hero ixhero"><div class="bound"><p class="kicker">${v?'Valorant tournament system':'Esports tournament system'}</p>
  <h1>${v?'VALORANT <em>HUB</em>':'WANT TO START A<br><em>TOURNAMENT?</em>'}</h1>
@@ -531,6 +543,7 @@ function bview(n){if(!requireHost())return;game="b";t=null;mark("bview:"+n);cons
   if(new Set(pl).size<N||pl.some(v=>!Number.isInteger(v)||v<1||v>N))return $("err").textContent=`Give each team a different placement from 1 to ${N}.`;
   if(kl.some(v=>!Number.isInteger(v)||v<0))return $("err").textContent="Finishes must be 0 or more.";
   x.matches.push({map:$("bm").value,r:pl.map((v,i)=>[v,kl[i]])});save();bview(n)});
+ if(demoMode){const b=document.createElement("button");b.textContent="SIMULATE MATCH SCORES";$("save").before(b);b.onclick=()=>{const p=Array.from({length:N},(_,i)=>i+1);for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}shell.querySelectorAll(".pl_").forEach((e,i)=>e.value=p[i]);shell.querySelectorAll(".kl").forEach(e=>e.value=Math.floor(Math.random()*9))}}
  on("undo",()=>{x.matches.pop();save();bview(n)});on("home",blist)}
 // A 4:5, 1080x1350 locally rendered standings card. No external canvas dependencies.
 const STANDINGS_POST_SIZE={width:1080,height:1350};
@@ -1018,7 +1031,8 @@ const akey=n=>String(n||"").toLowerCase().replace(/[^a-z]/g,"");
 function screenPage(id){const u=new URL("auction-screen.html",location.href);u.searchParams.set("screen",id);if(new URLSearchParams(location.search).get("lp")==="1")u.searchParams.set("lp","1");location.replace(u.href)}
 
 async function vauction(mode="v"){if(!requireHost())return;const bg=mode==="b",key=bg?"bauc":"vauc",again=()=>vauction(mode);game=mode;mark(key);apage(bg?"BGMI player auction":"Player auction",true,mode);
- if(!fb)return paint('<div class="panel"><p>The live auction needs Firebase. Open your live website.</p></div>');
+ if(!fb&&!demoMode)return paint('<div class="panel"><p>The live auction needs Firebase. Open your live website.</p></div>');
+ if(demoMode&&!data[key]){const d=seedDemo(bg);demoAuctions[d.id]=d;data[key]=d.id;save()}
  if(!data[key]){paint(`<div class="panel"><h2>New ${bg?"BGMI ":""}auction</h2><input id="an" maxlength="40" placeholder="Tournament name">${[["sq",bg?"Squad size (including reserves)":"Players per team",bg?4:5],["pu","Points per team",50000],["ig","IGL cost",5000],["bp","Base price",1000],["in","Bid increase",500],["sc","Seconds per bid",15]].map(([i,l,v])=>`<label>${l}</label><input id="${i}" type="number" value="${v}">`).join("")}<label>Player entries close (optional)</label><input id="ut" type="datetime-local"><p class="muted">Entries also close when the first player goes to auction.</p><label class="sw"><input id="cl" type="checkbox"><span>College tournament (ask registration number)</span></label><p class="err" id="err"></p><button id="go">CREATE LINKS</button>${bg&&data.bauction?'<button id="legacyauc">OPEN EXISTING MANUAL AUCTION</button>':""}</div>`);
   if(bg&&data.bauction)on("legacyauc",()=>{game="b";auction()});
   on("go",async()=>{if(!requireHost())return;const [squad,purse,igl,base,inc,secs]=["sq","pu","ig","bp","in","sc"].map(i=>Math.floor(+val_(i))),name=tidy(val_("an"),40),until=val_("ut")?new Date(val_("ut")).getTime():0;
@@ -1026,8 +1040,9 @@ async function vauction(mode="v"){if(!requireHost())return;const bg=mode==="b",k
    if(!name||![squad,purse,igl,base,inc,secs].every(Number.isSafeInteger)||!(squad>1&&(!bg||squad>=4&&squad<=6)&&base>0&&inc>0&&secs>4&&igl>=0&&purse>=Math.max(igl+(squad-1)*base,squad*base)))return $("err").textContent="Check the name and numbers. "+(bg?"Choose a squad size of 4–6. ":"")+"The budget must cover the IGL and a full squad.";
    try{$("go").disabled=true;const col=fb.db.collection("auctions"),auto=col.doc(),r=bg?col.doc("bgmi_"+auto.id):auto;await r.set({owner:fb.auth.currentUser.uid,name,open:true,until,started:false,ended:false,college:$("cl").checked,squad,purse,igl,base,inc,secs,teams:{},sold:{},unsold:[],lot:null,last:null});data[key]=r.id;save();again()}
    catch(e){if($("go"))$("go").disabled=false;if($("err"))$("err").textContent="Could not create the auction. Check your connection and Firestore permissions. "+e.message}});return}
- const id=data[key],r=aref(id);let A,P={},T={},R={},end=0,first=true;
- const put=()=>{r.update({teams:A.teams,sold:A.sold,unsold:A.unsold,lot:A.lot,last:A.last,open:A.open,until:A.until||0,started:!!A.started,ended:!!A.ended}).catch(()=>alert("Could not save. Check your connection."));draw()};
+ const id=data[key],d=demoMode?demoAuctions[id]:null,r=demoMode?null:aref(id);let A=d?.A,P=d?.P||{},T=d?.T||{},R={},end=0,first=true;
+ let botAt=0,botPid="";
+ const put=()=>{if(demoMode){d.A=A;save();draw();return}r.update({teams:A.teams,sold:A.sold,unsold:A.unsold,lot:A.lot,last:A.last,open:A.open,until:A.until||0,started:!!A.started,ended:!!A.ended}).catch(()=>alert("Could not save. Check your connection."));draw()};
  const pool=()=>Object.keys(P).filter(k=>P[k].status==="ok"&&!A.sold[k]&&!A.unsold.includes(k)&&!Object.values(T).some(x=>x.iglId===k));
  const bid=tid=>{if(!canBid(A,tid))return;const amt=nextBid(A),now=Date.now();end=now+A.secs*1000;A.lot={...A.lot,bid:amt,by:tid,n:A.lot.n+1,endsAt:end,log:[{t:tid,a:amt,at:now},...(A.lot.log||[])].slice(0,6)};put()};
  const close=()=>{const l=A.lot;if(!l)return;if(l.by){const x=A.teams[l.by];if(!x||!P[l.pid])return;x.left-=l.bid;x.squad.push({n:P[l.pid].ign,p:l.bid,id:l.pid});A.sold[l.pid]=l.by;A.last={pid:l.pid,tid:l.by,price:l.bid}}else A.unsold.push(l.pid);A.lot=null;put()};
@@ -1036,7 +1051,7 @@ async function vauction(mode="v"){if(!requireHost())return;const bg=mode==="b",k
   <div class="apn-box"><h3>Auction actions</h3><p>Time left: <b id="cd"></b></p><button id="restart" class="apn-g" ${l.paused?"disabled":""}>RESTART TIMER</button><button id="pause" class="apn-o">${l.paused?"RESUME":"PAUSE"}</button><button id="sell" class="apn-r">${l.by?"SELL NOW":"MARK UNSOLD"}</button></div></div>
   <div class="apn-box"><h3>Live bid activity</h3><table><tr><th>Time</th><th>Team</th><th>Amount</th></tr>${(l.log||[]).map(b=>`<tr><td>${b.at?new Date(b.at).toLocaleTimeString():""}</td><td>${esc(A.teams[b.t]?.name)}</td><td>${b.a}</td></tr>`).join("")||'<tr><td colspan="3">No bids yet</td></tr>'}</table></div></div>`};
  const draw=()=>{if(!A||!$("au"))return;const base=`${location.origin}${location.pathname}?`,ok=Object.values(P).filter(p=>p.status==="ok").length,wait=Object.entries(P).filter(([,p])=>p.status==="pending"),req=Object.entries(T).filter(([k])=>!A.teams[k]),regs=Object.values(R).map(x=>(x.reg||"").toLowerCase());
-  paint(`<div class="panel"><h2>${esc(A.name)}</h2><label>Player link</label><input readonly value="${esc(base+"player="+id)}"><label>Team link</label><input readonly value="${esc(base+"team="+id)}"><p class="muted">${ok} approved players: enough for ${Math.floor(ok/A.squad)} teams of ${A.squad}. Keep this screen open during bidding.</p><label>Player entries close (${playersClosed(A)?"closed now":"open now"})</label><input id="until" type="datetime-local" value="${dtLocal(A.until)}" ${A.started?"disabled":""}><div class="tools">${A.ended?"":`<button id="reg">${A.open?"CLOSE":"OPEN"} REGISTRATION</button>`}<button id="scr">OPEN BIG SCREEN</button><button id="wipe">NEW AUCTION</button>${bg&&data.bauction?'<button id="legacyauc">OPEN EXISTING MANUAL AUCTION</button>':""}</div></div>
+  paint(`${demoMode?`<div class="panel"><b>LOCAL DEMO · Automated captains</b><label>Simulation speed</label><select id="demoSpeed"><option value="1">Normal</option><option value="2">Fast</option><option value="4">Very fast</option></select><button id="demoHome">DEMO HOME</button></div>`:""}<div class="panel"><h2>${esc(A.name)}</h2><label>Player link</label><input readonly value="${esc(base+"player="+id)}"><label>Team link</label><input readonly value="${esc(base+"team="+id)}"><p class="muted">${ok} approved players: enough for ${Math.floor(ok/A.squad)} teams of ${A.squad}. Keep this screen open during bidding.</p><label>Player entries close (${playersClosed(A)?"closed now":"open now"})</label><input id="until" type="datetime-local" value="${dtLocal(A.until)}" ${A.started?"disabled":""}><div class="tools">${A.ended?"":`<button id="reg">${A.open?"CLOSE":"OPEN"} REGISTRATION</button>`}<button id="scr">OPEN BIG SCREEN</button><button id="wipe">NEW AUCTION</button>${bg&&data.bauction?'<button id="legacyauc">OPEN EXISTING MANUAL AUCTION</button>':""}</div></div>
   <div class="panel lot">${A.ended?`<h2>Auction ended</h2><div class="tools"><button id="make" ${Object.keys(A.teams).length>1?"":"disabled"}>CREATE TOURNAMENT</button></div>`
    :!A.started?`<h2>Auction not started</h2><p class="muted">Starting needs 2 accepted teams and an approved player. Player entries close when you start.</p><div class="tools"><button id="astart" ${Object.keys(A.teams).length>1&&pool().length?"":"disabled"}>START AUCTION</button></div>`
    :A.lot?adminLot()
@@ -1045,6 +1060,7 @@ async function vauction(mode="v"){if(!requireHost())return;const bg=mode==="b",k
   <div class="panel"><h2>Team requests</h2>${req.map(([k,x])=>`<div class="row"><span>${img(x.logo)} <b>${esc(x.name)}</b><br><small>IGL: ${esc(P[x.iglId]?.ign||x.iglId||"none")}</small></span><span><button data-tok="${k}">ACCEPT</button><button data-tno="${k}">REJECT</button></span></div>`).join("")||'<p class="muted">None.</p>'}${Object.entries(A.teams).map(([k,x])=>`<button data-trm="${k}">REMOVE ${esc(x.name)}</button>`).join("")}</div>
   <div class="panel"><h2>Players to approve (${wait.length})</h2>${wait.map(([k,p])=>{const g=(R[k]?.reg||"");return card(p,`${bg?`<p>Character ID: ${esc(k)}</p>`:""}${g?`<p>Reg. no: ${esc(g)}${regs.filter(x=>x===g.toLowerCase()).length>1?" (DUPLICATE)":""}</p>`:""}<button data-pok="${esc(k)}">APPROVE</button><button data-pno="${esc(k)}">REJECT</button>`,bg)}).join("")}</div>`);
   const has=(i,f)=>{if($(i))$(i).onclick=f};
+  if(demoMode){$("demoSpeed").value=String(demoSpeed);$("demoSpeed").onchange=e=>demoSpeed=+e.target.value;on("demoHome",demoHome);["scr","wipe","reg","prof"].forEach(k=>{if($(k))$(k).hidden=true});shell.querySelectorAll("[data-trm],[data-tok],[data-tno],[data-pok],[data-pno],input[readonly]").forEach(e=>e.hidden=true);$("until").disabled=true}
   has("scr",()=>{const u=new URL("auction-screen.html",location.href);u.searchParams.set("screen",id);window.open(u.href,"_blank","noopener")});
   has("legacyauc",()=>{game="b";auction()});
   has("reg",()=>{A.open=!A.open;put()});
@@ -1076,6 +1092,7 @@ async function vauction(mode="v"){if(!requireHost())return;const bg=mode==="b",k
     const teams=Object.values(A.teams).map(x=>{const roster=x.squad.map(s=>({n:P[s.id]?.name||s.n,g:s.n})),coach={n:x.coach,g:""};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
     let size=2;while(size<teams.length)size*=2;let n=0;const slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<size-teams.length?null:n++);
     t={name:A.name,teams,slots,maps:[...activeMaps],w:{},m:{}};draftNav=null;lists.v++;data.list.unshift(t);save();bracket()};
+ if(demoMode){if(A.lot){A.lot.paused=true;A.lot.endsAt=0;save()}draw();atick=setInterval(()=>{if(!A.lot||!$("cd"))return;const l=A.lot;if(l.paused){$("cd").textContent="Paused";return}const now=Date.now();$("cd").textContent=Math.max(0,Math.ceil((l.endsAt-now)/1000))+"s";if(now>=l.endsAt){close();return}if(botPid!==l.pid){botPid=l.pid;botAt=now+700}if(now<botAt)return;botAt=now+(900+Math.random()*1500)/demoSpeed;const candidates=Object.keys(A.teams).filter(k=>canBid(A,k));if(!candidates.length)return;const cap=A.base+A.inc*(3+Math.floor(Math.random()*7));if(l.by&&nextBid(A)>cap)return;bid(candidates[Math.floor(Math.random()*candidates.length)])},250);return}
  const watch=(name,set)=>asubs.push(r.collection(name).onSnapshot(s=>{set(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));draw()}));
  asubs.push(r.onSnapshot({includeMetadataChanges:true},d=>{if(!d.exists){if(!d.metadata.fromCache)paint('<div class="panel"><p>This auction no longer exists.</p><button id="resetMissing">CREATE NEW AUCTION</button></div>'),on("resetMissing",()=>{delete data[key];save();again()});return}if(first&&d.metadata.fromCache)return;A=d.data();if(first&&A.lot){A.lot={...A.lot,paused:true,endsAt:0};r.update({lot:A.lot}).catch(()=>alert("Could not pause the reopened auction."))}first=false;end=Number(A.lot?.endsAt)||0;draw()},e=>paint('<div class="panel"><p>Could not sync the auction. Reload to reconnect.</p></div>')));
  watch("players",v=>P=v);watch("teams",v=>T=v);watch("private",v=>R=v);
@@ -1162,6 +1179,7 @@ function series(){let box=$("series");
  const status=r=>{rows.forEach((row,i)=>row.querySelector("span").textContent=r[i]?`${names[r[i][1]>r[i][2]?0:1]} won map ${i+1}`:"");
   const a=mapsWon(r,0),b=mapsWon(r,1);msg.textContent=locked?"Later matches have started. Undo them in the bracket to change this result.":a>=need||b>=need?`${names[a>b?0:1]} wins the series ${Math.max(a,b)}-${Math.min(a,b)}. Bracket updated.`:r.length?`Series ${a}-${b}`:""};
  status(old);
+ if(demoMode&&!locked){const b=document.createElement("button");b.textContent="SIMULATE SERIES SCORES";$("srsave").before(b);b.onclick=()=>{let a=0,c=0;rows.forEach(row=>{const inputs=row.querySelectorAll("input");if(a>=need||c>=need){inputs.forEach(e=>e.value="");return}const w=Math.random()<.5;inputs[0].value=w?13:Math.floor(Math.random()*12);inputs[1].value=w?Math.floor(Math.random()*12):13;if(w)a++;else c++})}}
  $("srsave").onclick=()=>{const r=[];let gap=false;
   for(let i=0;i<maps.length;i++){const v=[...rows[i].querySelectorAll("input")].map(e=>e.value.trim());
    if(!v[0]&&!v[1]){gap=true;continue}
@@ -1185,7 +1203,7 @@ on("back",()=>{keep();bracket()});
 const join=new URLSearchParams(location.search).get("join");
 const Q=new URLSearchParams(location.search),pub=[["player",playerPage],["team",teamPage],["screen",screenPage]].find(([k])=>Q.get(k));
 if(!pub&&!join)addEventListener("popstate",e=>restoreView(e.state));
-if(pub)pub[1](Q.get(pub[0]));else if(join)joinPage(join);else if(fb){
+if(demoMode){const saved=load(demoStore,{});data=saved.data||{list:[],bgmi:[]};Object.assign(demoAuctions,saved.auctions||{});user="demo";demoHome()}else if(pub)pub[1](Q.get(pub[0]));else if(join)joinPage(join);else if(fb){
  const initial=history.state;
  if(initial?.hub){
   restoring=true;
