@@ -326,24 +326,86 @@ async function cloudEnter(u){
   if(allowed){
    hostUID=uid;ref=r;data=saved;data.list??=[];if(participantProfile&&!data.profile)data.profile=participantProfile;
    if(!d.exists)save();
-   unsub=r.onSnapshot(x=>{if(x.exists&&canHost()&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);if(!shell.querySelector(".hero"))go(sessionStorage.getItem("vt_view"))}});
+   unsub=r.onSnapshot(x=>{if(x.exists&&canHost()&&!x.metadata.hasPendingWrites&&x.data().json!==JSON.stringify(data)){data=JSON.parse(x.data().json);if(!shell.querySelector(".hero"))resumeAccount(sessionStorage.getItem("vt_view"))}});
   }else{data={list:[],profile:participantProfile||saved.profile||{}}}
-  go(sessionStorage.getItem("vt_view"));
+  resumeAccount(sessionStorage.getItem("vt_view"));
  }catch(e){if(fb.auth.currentUser?.uid===uid)alert("Could not load your account. Check your connection and reload. "+e.message)}
 }
 async function cloudGo(reg,email,p,say){
  try{const c=reg?await fb.auth.createUserWithEmailAndPassword(email,p):await fb.auth.signInWithEmailAndPassword(email,p);
   if(!c.user.emailVerified){await c.user.sendEmailVerification();await fb.auth.signOut();say("Verification link sent. Open it (check spam), then sign in.")}}
  catch(e){say(e.code==="auth/email-already-in-use"?"This email is already registered. Sign in instead.":/invalid|not-found|wrong/.test(e.code)?"Wrong email or password. New here? Click Register now.":e.message)}}
-const mark=v=>{if(user)sessionStorage.setItem("vt_view",v)};
+// Only navigation belongs in session history. Never store form values or event data here.
+let restoring=false,currentView="",draftNav=null;
+const lists={v:0,b:0};
+const collectionFor=v=>/^(t|play):/.test(v)?"v":/^b(view|poster):/.test(v)?"b":null;
+function record(view,section="",dialog=""){
+ const prev=history.state,group=collectionFor(view);
+ const next={hub:view,section,dialog,version:lists[group]};
+ if(prev?.hub===view&&prev.section===section&&prev.dialog===dialog&&prev.version===next.version)return;
+ try{
+  if(restoring||!prev?.hub)history.replaceState(next,"");
+  else history.pushState(next,"");
+ }catch(e){console.warn("Could not record page navigation",e)}
+}
+const mark=v=>{
+ currentView=v;
+ if(user)sessionStorage.setItem("vt_view",v.startsWith("setup:")?"dash":v);
+ if(!restoring)record(v);
+};
+function visitSection(id){
+ const section=id==="top"?"":id;
+ if(history.state?.section!==section)record(currentView,section);
+}
+function openLayer(name){
+ if(!restoring)record(currentView,history.state?.section,name);
+}
+function dismissLayer(){
+ if(history.state?.dialog)history.back();
+ else closeEditor();
+}
+function recordInitial(){restoring=true;try{record(currentView)}finally{restoring=false}}
+function restoreView(state){
+ if(!state?.hub)return;
+ let view=state.hub;
+ const group=collectionFor(view);
+ if(group&&state.version!==lists[group])view=group==="b"?"blist":"dash";
+ restoring=true;
+ try{
+  glideRun++;
+  if(key&&canHost())keep();
+  const same=view===currentView;
+  if(!same){
+   if(currentView.startsWith("setup:"))draftNav?.read?.();
+   closeEditor();
+   go(view);
+  }else{
+   if($("login")?.open)$("login").close();
+   if(history.state?.dialog!=="profile"&&$("modal").querySelector(".pf"))closeEditor();
+  }
+  let dialog="";
+  if(state.dialog==="login"&&!user&&$("login")){dialog="login";$("prof").click()}
+  if(state.dialog==="profile"&&user){dialog="profile";profile()}
+  record(currentView,currentView===view?state.section:"",dialog);
+ }finally{restoring=false}
+}
+
+function resumeAccount(view){
+ if(typeof history==="undefined")return go(view);
+ const initial=history.state;
+ const target=initial?.hub==="home"&&!initial.dialog?view:initial?.hub||view;
+ restoring=true;
+ try{go(target);record(currentView,initial?.hub===currentView?initial.section:"")}finally{restoring=false}
+}
 function go(v){const [p,a,b]=(v||"").split(":");
- if(!canHost()&&["dash","vauc","blist","bview","bposter","bauc","bauc-legacy","t","play"].includes(p)){
+ if(!canHost()&&["setup","dash","vauc","blist","bview","bposter","bauc","bauc-legacy","t","play"].includes(p)){
   if(p.startsWith("b"))return bgmi();return signIn(true)
  }
+ if(p==="setup"){if(draftNav&&a===draftNav.id)return draftNav.render(b);return dash()}
  if(p==="val")signIn(true);else if(p==="dash"){game="v";dash()}else if(p==="vauc")vauction();else if(p==="bgmi")bgmi();else if(p==="blist")blist();
  else if(p==="bview"&&data.bgmi?.[a]){game="b";bview(+a)}else if(p==="bposter"&&data.bgmi?.[a]){game="b";bposter(+a)}else if(p==="bauc")vauction("b");else if(p==="bauc-legacy"){game="b";auction()}
- else if((p==="t"||p==="play")&&data.list[a]){game="v";t=data.list[a];activeMaps=[...t.maps];bracket();if(p==="play"&&t.slots&&graph(t).M[b])play(b)}
- else signIn()}
+ else if((p==="t"||p==="play")&&data.list[a]){game="v";t=data.list[a];activeMaps=[...t.maps];bracket();if(p==="play"&&t.slots){const g=graph(t),m=g.M[b];if(m&&[m.a,m.b].every(slot=>t.teams[val(t,g,slot)]))play(b)}}
+ else if(p==="t"||p==="play")dash();else if(p==="bview"||p==="bposter")blist();else signIn()}
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=()=>{if(!canHost())return;ref&&ref.set({json:JSON.stringify(data)}).catch(()=>alert("Cloud save failed. Check your connection."));try{localStorage.setItem("vt_data_"+user,JSON.stringify(data))}catch(e){alert("Could not save. Browser storage is full or blocked.")}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -368,8 +430,8 @@ function sure(msg,only){return new Promise(done=>{const d=document.createElement
  d.querySelector(".yes").onclick=()=>end(true);if(!only)d.querySelector(".no").onclick=()=>end(false);
  d.onkeydown=e=>{if(e.key==="Escape")end(false)};document.body.append(d);d.querySelector("button").focus()})}
 function alert(msg){sure(msg,true)}
-function signIn(g){
- t=null;const v=g===true;if(v)game="v";mark(v?"val":"home");
+function signIn(g,asBgmi=false){
+ t=null;const v=g===true;if(v)game="v";mark(asBgmi?"bgmi":v?"val":"home");
  const links='<a href="https://github.com/digdarsak/valorant-tournament-hub">Source code ↗</a><a href="https://www.linkedin.com/in/digdarsak-panda-668038372">LinkedIn ↗</a><a href="https://instagram.com/ikarix_og">Instagram ↗</a><a href="mailto:digdarsakpanda@gmail.com">Email ↗</a>';
  const brand='<img src="identity/mark.svg" alt="" width="38" height="36">IKARIX';
  show(`<div class="ix ${v?'val':''}" id="top">
@@ -400,9 +462,9 @@ function signIn(g){
  shell.firstElementChild.remove();
  const closeNav=()=>{$("ixmenu").classList.remove("expanded");$("hamb").setAttribute("aria-expanded","false")};
  on("hamb",()=>$("hamb").setAttribute("aria-expanded",String($("ixmenu").classList.toggle("expanded"))));
- each("go",id=>{closeNav();if(id==="top"&&v){signIn();toTop();return}if(matchMedia("(prefers-reduced-motion: reduce)").matches)$(id).scrollIntoView();else glide(id)});
- on("prof",user?profile:()=>{closeNav();$("login").showModal();authBox(false,"");$("u")?.focus()});
- if(!user)on("dismiss",()=>$("login").close());
+ each("go",id=>{closeNav();if(id==="top"&&v){signIn();toTop();return}visitSection(id);if(matchMedia("(prefers-reduced-motion: reduce)").matches)$(id).scrollIntoView();else glide(id)});
+ on("prof",user?profile:()=>{closeNav();openLayer("login");$("login").showModal();authBox(false,"");$("u")?.focus()});
+ if(!user){on("dismiss",dismissLayer);$("login").oncancel=e=>{e.preventDefault();dismissLayer()}}
  window.onart=()=>{shell.querySelectorAll(".tile").forEach((el,i)=>el.style.backgroundImage=`linear-gradient(transparent,#070910e8),url('${images[CURRENT_POOL[i]]||""}')`)};
  if(v){on("vt",()=>{dash();toTop()});on("va",()=>{vauction();toTop()})}
  else{document.body.classList.add("hubbg");on("gv",()=>{signIn(true);toTop()});on("gb",()=>{bgmi();toTop()})}
@@ -420,7 +482,7 @@ let game="v";
 const toTop=()=>scrollTo({top:0,behavior:"instant"});
 const goHub=()=>{game==="b"?bgmi():signIn(true);toTop()};
 const PP=[10,6,5,4,3,2,1,1],BMAPS=["Erangel","Miramar","Rondo"];
-function bgmi(){signIn(true);game="b";mark("bgmi");window.onart=null;document.body.classList.add("bgmibg");
+function bgmi(){signIn(true,true);game="b";window.onart=null;document.body.classList.add("bgmibg");
  const q=x=>shell.querySelector(x);
  q(".ix").classList.add("pubg");q(".ixhero h1").innerHTML="BGMI <em>HUB</em>";q(".kicker").textContent="BGMI / PUBG Mobile";
  q(".lead").textContent="Register your squads, record every match and let the points table rank them by placement and finishes.";
@@ -446,9 +508,9 @@ function blist(){if(!requireHost())return;game="b";mark("blist");const L=data.bg
  on("new",()=>{if(!requireHost())return;if(brand.pending())return $("err").textContent="Wait for your tournament logo to finish loading.";const name=tidy($("bn").value,40),teams=$("bt").value.split("\n").map(x=>tidy(x,24)).filter(Boolean);
   if(!name)return $("err").textContent="Give your tournament a name.";
   if(teams.length<2||teams.length>16||new Set(teams.map(x=>x.toLowerCase())).size<teams.length)return $("err").textContent="Enter 2 to 16 different team names.";
-  L.unshift({name,teams,matches:[],logo:brand.value()});save();bview(0)});
+  lists.b++;L.unshift({name,teams,matches:[],logo:brand.value()});save();bview(0)});
  each("open",i=>bview(+i));
- shell.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="TAP AGAIN TO DELETE";setTimeout(()=>{delete b.dataset.sure;b.textContent="DELETE"},4000);return}L.splice(+b.dataset.del,1);save();blist()})}
+ shell.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="TAP AGAIN TO DELETE";setTimeout(()=>{delete b.dataset.sure;b.textContent="DELETE"},4000);return}lists.b++;L.splice(+b.dataset.del,1);save();blist()})}
 function bStandings(x){
  return x.teams.map((name,i)=>{const logo=okLogo(x.rosters?.find(r=>r.name===name)?.logo),o={name,logo,w:0,pp:0,k:0,last:99};x.matches.forEach(m=>{const [pl,k]=m.r[i];o.w+=pl===1;o.pp+=PP[pl-1]||0;o.k+=k;o.last=pl});return o})
   .sort((a,b)=>(b.pp+b.k)-(a.pp+a.k)||b.w-a.w||b.pp-a.pp||b.k-a.k||a.last-b.last);
@@ -590,8 +652,9 @@ async function bposter(n){if(!requireHost())return;game="b";t=null;mark("bposter
   },"image/png")});
  }catch(e){if(canvas.isConnected)status.textContent=e.message||"Could not render the standings image."}
 }
-async function signOut(){if(!await sure("Do you want to sign out?"))return;hostUID=null;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");sessionStorage.removeItem("vt_view");user=data=null;closeEditor();signIn()}
+async function signOut(){if(!await sure("Do you want to sign out?"))return;hostUID=null;if(fb){unsub&&unsub();unsub=ref=null;fb.auth.signOut()}sessionStorage.removeItem("vt_user");sessionStorage.removeItem("vt_view");draftNav=null;user=data=null;closeEditor();signIn()}
 function profile(){
+ openLayer("profile");
  const f=data.profile||{},done=data.list.filter(x=>champion(x)!==null).length,pass=fb&&fb.auth.currentUser?.providerData.some(x=>x.providerId==="password");
  const field=(k,l)=>`<label for="pf_${k}">${l}</label><input id="pf_${k}" maxlength="50" value="${esc(f[k]||(k==="name"&&fb&&fb.auth.currentUser?.displayName)||"")}">`;
  $("modal").innerHTML=`<div class="pf"><h2>My profile</h2><p class="muted">${esc(user)}</p>${field("name","Full name")}${field("ign","Gaming name")}${field("phone","Phone")}${field("org","College or organisation")}
@@ -609,8 +672,8 @@ function profile(){
  });
  on("pfmine",()=>{closeEditor();game==="b"?blist():dash();scrollTo(0,0)});
  if(pass)on("pfpass",()=>fb.auth.sendPasswordResetEmail(user).then(()=>say("Password reset link sent to your email.")).catch(e=>say(e.message)));
- on("pfout",signOut);on("pfclose",closeEditor)}
-addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").querySelector(".pf"))closeEditor()});
+ on("pfout",signOut);on("pfclose",dismissLayer)}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").querySelector(".pf"))dismissLayer()});
 function authBox(reg,email){
  if(!fb){$("auth").innerHTML='<p role="alert">Sign-in is unavailable. Check your connection and reload the page.</p>';return}
  [["pR",true,"REGISTER NOW"],["pS",false,"SIGN IN"]].forEach(([id,isReg,label])=>{const el=$(id),open=reg===isReg;
@@ -636,9 +699,9 @@ function authBox(reg,email){
   if(reg){users[u]=h;localStorage.setItem("vt_users",JSON.stringify(users))}else if(users[u]!==h)return say("Wrong password.");
   enter(u)});
  $("auth").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")$("go").click()}}
-function enter(u){hostUID=null;user=u;sessionStorage.setItem("vt_user",u);data=load("vt_data_"+u,{list:[]});go(sessionStorage.getItem("vt_view"))}
+function enter(u){hostUID=null;user=u;sessionStorage.setItem("vt_user",u);data=load("vt_data_"+u,{list:[]});resumeAccount(sessionStorage.getItem("vt_view"))}
 
-function dash(){if(!requireHost())return;t=null;mark("dash");
+function dash(){if(!requireHost())return;if(!restoring)draftNav=null;t=null;mark("dash");
  const rows=done=>data.list.map((x,i)=>{const c=champion(x);if((c!==null)!==done)return"";
   return `<div class="row"><b>${esc(x.name)}${done?` · Champion: ${esc(x.teams[c].name)}`:""}</b><span><button data-open="${i}">${done?"VIEW RESULTS":"CONTINUE TOURNAMENT"}</button>${done?"":`<button data-del="${i}">DELETE</button>`}</span></div>`}).join("");
  const live=rows(false),past=rows(true);
@@ -649,7 +712,7 @@ function dash(){if(!requireHost())return;t=null;mark("dash");
  each("open",i=>{t=data.list[i];activeMaps=[...t.maps];bracket()});
  shell.querySelectorAll("[data-del]").forEach(btn=>btn.onclick=()=>{
   if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent="TAP AGAIN TO DELETE";setTimeout(()=>{delete btn.dataset.sure;btn.textContent="DELETE"},4000);return}
-  const i=+btn.dataset.del,o=data.list[i];if(fb&&o.invite&&!o.slots)inv(o.invite).update({open:false}).catch(()=>{});data.list.splice(i,1);save();dash()})}
+  const i=+btn.dataset.del,o=data.list[i];if(fb&&o.invite&&!o.slots)inv(o.invite).update({open:false}).catch(()=>{});lists.v++;data.list.splice(i,1);save();dash()})}
 
 function auction(){if(!requireHost())return;t=null;if(game==="b")mark("bauc-legacy");const key=game==="b"?"bauction":"auction",a=data[key];
  const head=h=>{show(`<div class="tools">${game==="b"?'<button id="liveauc">LIVE BGMI AUCTION</button>':""}${a?'<button id="wipe">NEW AUCTION</button>':""}</div>`+h);shell.querySelector("h1").textContent="Player auction";shell.insertAdjacentHTML("afterbegin",`<div class="topbar"><button id="games">← ${game==="b"?"BGMI":"VALORANT"} HOME</button><button id="prof">👤 PROFILE</button></div>`);if(game==="b"){document.body.classList.add("bgmibg");on("liveauc",()=>vauction("b"))}on("games",goHub);on("prof",profile)};
@@ -671,6 +734,13 @@ function auction(){if(!requireHost())return;t=null;if(game==="b")mark("bauc-lega
 function setup(){
  if(!requireHost())return;
  const d={name:"",count:8,must:false,teams:[],logo:""};
+ const wizard=draftNav={id:String(Date.now()),render(step){
+  if(step==="name")return nameStep();
+  if(step==="count")return countStep();
+  if(step==="review")return review();
+  teamStep(+step)
+ }};
+ const page=(step,read)=>{wizard.read=read;mark("setup:"+wizard.id+":"+step)};
  const q=s=>shell.querySelector(s),all=s=>[...shell.querySelectorAll(s)];
  const clean=v=>v.replace(/[<>&]/g,"").trim();
  function frame(step,pct,title,body,next){
@@ -681,6 +751,7 @@ function setup(){
  function nameStep(){
   frame("STEP 1 OF 4",10,"Name your tournament",`<input id="tn" class="big" maxlength="40" placeholder="e.g. SOA ITER VERSE">${tLogoField(d.logo)}<p class="muted">Tournament level</p><select id="lvl" class="big">${Object.entries(LEVELS).map(([k,v])=>`<option value="${k}" ${k===(d.level||"open")?"selected":""}>${v}</option>`).join("")}</select>`,"NEXT");
   $("tn").value=d.name;$("tn").focus();enterKey();const brand=bindTLogo(d.logo,v=>d.logo=v);
+  page("name",()=>{d.name=clean($("tn").value);d.level=$("lvl").value});
   on("bk",async()=>{if(!$("tn").value.trim()||await sure("Discard this tournament setup?"))dash()});
   on("nx",()=>{if(brand.pending())return err("Wait for your tournament logo to finish loading.");d.name=clean($("tn").value);d.level=$("lvl").value;LV=d.level;d.name?countStep():err("Give your tournament a name.")})}
  function countStep(){
@@ -688,6 +759,7 @@ function setup(){
   $("cnt").value=d.count;enterKey();if(extra().length){$("must").checked=true;$("must").disabled=true}
   each("n",n=>$("cnt").value=n);
   const read=()=>{d.count=+$("cnt").value;d.must=$("must").checked||extra().length>0;d.link=$("link").checked};
+  page("count",read);
   on("bk",()=>{read();nameStep()});
   on("nx",()=>{read();if(!Number.isInteger(d.count)||d.count<2||d.count>32)return err("Choose 2 to 32 teams.");d.link?openLink(d):teamStep(0)})}
  function teamStep(i){
@@ -697,6 +769,7 @@ function setup(){
   $("team").focus();enterKey();
   const read=()=>{tm.name=clean($("team").value);tm.logo=getLogo();tm.coach={n:clean($("cn").value),g:clean($("cg").value)};tm.roster=all("#rows .pl").map(r=>({n:clean(r.querySelector(".rn").value),g:clean(r.querySelector(".ig").value),...xRead(r,clean)}))};
   on("sub",()=>{const n=all("#rows .pl").length;if(n>=7)return err("A team can have up to 7 players.");$("rows").insertAdjacentHTML("beforeend",line({},n));enterKey()});
+  page(i,read);
   on("bk",()=>{read();i?teamStep(i-1):countStep()});
   on("nx",()=>{read();
    if(!tm.name)return err("Enter the team name.");
@@ -708,6 +781,7 @@ function setup(){
  function review(){
   const list=d.teams.slice(0,d.count);
   frame("STEP 4 OF 4",100,"Ready to go?",`<p class="muted">${esc(d.name)} · ${d.count} teams</p><div class="rv">${list.map((x,i)=>`<button data-edit="${i}"><b>${esc(x.name)}</b><small>${x.roster.filter(p=>p.n||p.g).length} players · edit</small></button>`).join("")}</div>`,"CREATE TOURNAMENT");
+  page("review",null);
   each("edit",i=>teamStep(+i));
   on("bk",()=>teamStep(d.count-1));
   on("nx",()=>{
@@ -717,7 +791,7 @@ function setup(){
    const teams=list.map(x=>{const roster=x.roster.filter(p=>p.n||p.g);const coach=x.coach||{};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
    let size=2;while(size<teams.length)size*=2;
    let n=0;const byes=size-teams.length,slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<byes?null:n++);
-   t={name:d.name,logo:d.logo||"",teams,slots,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();bracket()})}
+   t={name:d.name,logo:d.logo||"",teams,slots,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};draftNav=null;lists.v++;data.list.unshift(t);save();bracket()})}
  nameStep()}
 
 // team invite links
@@ -786,7 +860,7 @@ async function openLink(d){
  if(!fb)return alert("Invite links work only on the live website.");
  try{const r=fb.db.collection("invites").doc();
   await r.set({owner:fb.auth.currentUser.uid,name:d.name,must:d.must,level:d.level,open:true});
-  t={name:d.name,logo:d.logo||"",teams:[],count:d.count,slots:null,invite:r.id,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};data.list.unshift(t);save();lobby()}
+  t={name:d.name,logo:d.logo||"",teams:[],count:d.count,slots:null,invite:r.id,maps:[...activeMaps],w:{},m:{},mustPlayers:d.must,level:d.level};draftNav=null;lists.v++;data.list.unshift(t);save();lobby()}
  catch(e){alert("Could not create the link. Publish the new Firestore rules first. "+e.message)}}
 function lobby(){if(!requireHost())return;mark("t:"+data.list.indexOf(t));LV=t.level||"open";
  const link=location.origin+location.pathname+"?join="+t.invite,full=t.teams.length>=t.count;
@@ -991,10 +1065,10 @@ async function vauction(mode="v"){if(!requireHost())return;const bg=mode==="b",k
     if(bg){const L=data.bgmi||(data.bgmi=[]),existing=L.findIndex(x=>x.auctionId===id);if(existing>=0){bview(existing);return}
      const rosters=Object.values(A.teams).map(x=>({name:x.name,logo:x.logo||"",coach:x.coach||"",players:x.squad.map(y=>({ign:y.n,role:P[y.id]?.role||"",price:y.p,igl:y.id===x.iglId}))}));
      if(rosters.length<2||rosters.length>16)return alert("BGMI needs 2–16 accepted teams.");
-     L.unshift({name:A.name,teams:rosters.map(x=>x.name),matches:[],rosters,auctionId:id});save();bview(0);return}
+     lists.b++;L.unshift({name:A.name,teams:rosters.map(x=>x.name),matches:[],rosters,auctionId:id});save();bview(0);return}
     const teams=Object.values(A.teams).map(x=>{const roster=x.squad.map(s=>({n:P[s.id]?.name||s.n,g:s.n})),coach={n:x.coach,g:""};return{name:x.name,logo:x.logo,roster,coach,players:coachText(roster.map(ptxt).join(", "),coach)}});
     let size=2;while(size<teams.length)size*=2;let n=0;const slots=[];for(let m=0;m<size/2;m++)slots.push(n++,m<size-teams.length?null:n++);
-    t={name:A.name,teams,slots,maps:[...activeMaps],w:{},m:{}};data.list.unshift(t);save();bracket()};
+    t={name:A.name,teams,slots,maps:[...activeMaps],w:{},m:{}};draftNav=null;lists.v++;data.list.unshift(t);save();bracket()};
  const watch=(name,set)=>asubs.push(r.collection(name).onSnapshot(s=>{set(Object.fromEntries(s.docs.map(d=>[d.id,d.data()])));draw()}));
  asubs.push(r.onSnapshot({includeMetadataChanges:true},d=>{if(!d.exists){if(!d.metadata.fromCache)paint('<div class="panel"><p>This auction no longer exists.</p><button id="resetMissing">CREATE NEW AUCTION</button></div>'),on("resetMissing",()=>{delete data[key];save();again()});return}if(first&&d.metadata.fromCache)return;A=d.data();if(first&&A.lot){A.lot={...A.lot,paused:true,endsAt:0};r.update({lot:A.lot}).catch(()=>alert("Could not pause the reopened auction."))}first=false;end=Number(A.lot?.endsAt)||0;draw()},e=>paint('<div class="panel"><p>Could not sync the auction. Reload to reconnect.</p></div>')));
  watch("players",v=>P=v);watch("teams",v=>T=v);watch("private",v=>R=v);
@@ -1103,7 +1177,15 @@ new MutationObserver(keep).observe(document.body,{subtree:true,childList:true,at
 on("back",()=>{keep();bracket()});
 const join=new URLSearchParams(location.search).get("join");
 const Q=new URLSearchParams(location.search),pub=[["player",playerPage],["team",teamPage],["screen",screenPage]].find(([k])=>Q.get(k));
-if(pub)pub[1](Q.get(pub[0]));else if(join)joinPage(join);else if(fb){signIn();fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(u);else{hostUID=null;unsub&&unsub();unsub=ref=null;if(user){user=data=null;signIn()}}})}
+if(!pub&&!join)addEventListener("popstate",e=>restoreView(e.state));
+if(pub)pub[1](Q.get(pub[0]));else if(join)joinPage(join);else if(fb){
+ const initial=history.state;
+ if(initial?.hub){
+  restoring=true;
+  try{if(initial.hub==="bgmi")bgmi();else signIn(initial.hub==="val")}finally{restoring=false}
+  if(initial.dialog==="login")restoreView(initial);
+ }else signIn();
+ fb.auth.onAuthStateChanged(u=>{if(u&&u.emailVerified)cloudEnter(u);else{hostUID=null;unsub&&unsub();unsub=ref=null;if(user){draftNav=null;user=data=null;signIn()}else if(history.state?.hub!==currentView)recordInitial()}})}
 else{const u=sessionStorage.getItem("vt_user");u?enter(u):signIn()}
 })();
 </script>
