@@ -15,9 +15,9 @@ body:has(#shell>.ix)::before,body:has(#shell>.ix)::after{display:none}
 .ix #prof span{color:var(--accent);font-size:17px}
 #shell .ix #hamb{display:none}
 #shell .ix .ixhero{display:flex;align-items:center;min-height:clamp(485px,41vw,690px);padding:60px 0 72px;background:linear-gradient(0deg,#0b0b10,transparent 19%),linear-gradient(90deg,#09090ee8,transparent 72%),url(arena.webp) center center/cover}
-#shell .ix.val .ixhero{background-image:linear-gradient(0deg,#0b0b10,transparent 24%),linear-gradient(90deg,#09090ef5,transparent 90%),url(game0.webp);min-height:430px}
+#shell .ix.val .ixhero{background-image:linear-gradient(0deg,#0b0b10,transparent 24%),linear-gradient(90deg,#09090ef5,transparent 90%),url(game0.webp?v=2);min-height:430px}
 #shell .ix.val.pubg{--accent:#ffad48}
-#shell .ix.val.pubg .ixhero{background-image:linear-gradient(0deg,#0b0b10,transparent 24%),linear-gradient(90deg,#09090ef5,transparent 90%),url(game1.webp)}
+#shell .ix.val.pubg .ixhero{background-image:linear-gradient(0deg,#0b0b10,transparent 24%),linear-gradient(90deg,#09090ef5,transparent 90%),url(game1.webp?v=2)}
 #shell .ix .kicker{color:#eee;display:flex;align-items:center;gap:12px;font:700 12px "Hub Body",Arial;letter-spacing:2.5px;text-transform:uppercase;margin:0 0 19px}
 .ix .kicker:before,.ix h2:before{content:"";width:27px;height:13px;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 10px);transform:skew(-23deg);display:inline-block}
 #shell .ix .ixhero h1{font:italic 700 clamp(68px,7.45vw,122px)/.94 "Hub Poster",Impact,sans-serif;color:#faf8f4;text-shadow:none;text-align:left;letter-spacing:-.022em;margin:0 0 23px;padding:0;border:0;max-width:none;animation:none}
@@ -34,8 +34,8 @@ body:has(#shell>.ix)::before,body:has(#shell>.ix)::after{display:none}
 #shell .ix section h2{display:flex;align-items:center;gap:15px;margin:0 0 24px;padding:0;text-align:left;border:none;font:italic 700 clamp(32px,3vw,48px)/1.1 "Hub Poster",Impact,sans-serif;letter-spacing:.2px;text-transform:uppercase}
 .ix h2:before{width:6px;height:.78em;background:var(--accent);transform:skew(-12deg)}
 .ix .options{display:grid;grid-template-columns:1fr 1fr;gap:22px}
-#shell .ix .options button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:clamp(20px,2.3vw,38px);min-height:clamp(190px,16vw,255px);border:1px solid #ffffff26;border-radius:10px;background:linear-gradient(90deg,#07080bec,#07080b66 50%,transparent 78%),url(game0.webp) 70% center/cover;gap:9px;transition:transform .25s,border-color .25s}
-#shell .ix .options #gb{background-image:linear-gradient(90deg,#07080bec,#07080b66 50%,transparent 78%),url(game1.webp);--accent:#ffb15e}
+#shell .ix .options button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:clamp(20px,2.3vw,38px);min-height:clamp(190px,16vw,255px);border:1px solid #ffffff26;border-radius:10px;background:linear-gradient(90deg,#07080bec,#07080b66 50%,transparent 78%),url(game0.webp?v=2) 70% center/cover;gap:9px;transition:transform .25s,border-color .25s}
+#shell .ix .options #gb{background-image:linear-gradient(90deg,#07080bec,#07080b66 50%,transparent 78%),url(game1.webp?v=2);--accent:#ffb15e}
 #shell .ix .options button:hover{color:white;transform:translateY(-4px);border-color:var(--accent)}
 .ix .options strong{font:italic 700 clamp(36px,3.7vw,59px)/1 "Hub Poster",Impact,sans-serif}
 .ix .options span{font:14px/1.5 Arial;color:#ddd;max-width:64%}
@@ -106,3 +106,10 @@ body:has(#shell>.ix)::before,body:has(#shell>.ix)::after{display:none}
 #shell .ix #login .pane.closed button.tab{font-size:14px!important}
 #shell .ix #login .pane.closed{min-height:52px!important}
 #shell .ix #login #auth .pane .body{display:block;opacity:1;transform:none}
+#shell .ix .options button{background-position:71% 20%}
+@media(min-width:601px){
+ #shell .ix.val .ixhero{background-position:72% 18%}
+}
+@media(max-width:600px){
+ #shell .ix.val .ixhero{background-position:69% top;background-size:100% 222px,cover,auto 220px}
+}
