@@ -1,10 +1,10 @@
-# IKARIX · Esports Tournament Hub
+# Esports Tournament Hub
 
 A browser-based tournament manager by [Digdarsak Panda](https://github.com/digdarsak). It takes a roster from registration through a live points auction to a Valorant bracket or BGMI standings.
 
 [Explore the hub](https://digdarsak.github.io/valorant-tournament-hub/) · [Follow the BGMI demo](https://digdarsak.github.io/valorant-tournament-hub/demo-preview.html)
 
-![IKARIX tournament hub](identity/arena.webp)
+![Esports Tournament Hub](identity/arena.webp)
 
 ## Try it without an account
 

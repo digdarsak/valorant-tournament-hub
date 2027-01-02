@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IKARIX — Esports Tournament Hub</title>
+<title>Esports Tournament Hub</title>
 <meta name="description" content="Explore Valorant brackets, live player auctions and BGMI standings. Try an interactive bracket or follow the full demo by Digdarsak Panda.">
 <meta name="author" content="Digdarsak Panda">
 <meta name="theme-color" content="#0b0b10">
-<meta property="og:title" content="IKARIX — Esports Tournament Hub">
+<meta property="og:title" content="Esports Tournament Hub">
 <meta property="og:description" content="From the first auction bid to the grand final. Try a sample bracket and explore a complete BGMI event.">
 <meta property="og:image" content="https://digdarsak.github.io/valorant-tournament-hub/identity/arena.webp">
-<link rel="icon" href="identity/mark.svg">
-<link rel="stylesheet" href="identity/hub.css?v=2">
+<link rel="icon" href="identity/mark.svg?v=3">
+<link rel="stylesheet" href="identity/hub.css?v=3">
 <script>
 // Old public screen links continue to work with the independent read-only page.
 (()=>{const q=new URLSearchParams(location.search);if(q.get("screen")){document.documentElement.style.visibility="hidden";const u=new URL("auction-screen.html",location.href);u.search=q.toString();location.replace(u.href)}})();
@@ -433,7 +433,7 @@ function alert(msg){sure(msg,true)}
 function signIn(g,asBgmi=false){
  t=null;const v=g===true;if(v)game="v";mark(asBgmi?"bgmi":v?"val":"home");
  const links='<a href="https://github.com/digdarsak/valorant-tournament-hub">Source code ↗</a><a href="https://www.linkedin.com/in/digdarsak-panda-668038372">LinkedIn ↗</a><a href="https://instagram.com/ikarix_og">Instagram ↗</a><a href="mailto:digdarsakpanda@gmail.com">Email ↗</a>';
- const brand='<img src="identity/mark.svg" alt="" width="38" height="36">IKARIX';
+ const brand='<img src="identity/mark.svg?v=3" alt="" width="38" height="36"><span>Esports Tournament Hub</span>';
  show(`<div class="ix ${v?'val':''}" id="top">
  <nav class="ixnav"><div class="bound"><button class="brand" data-go="top">${brand}</button>
  <div id="ixmenu"><button data-go="top">Home</button><button data-go="rotation">${v?'Maps':'Games'}</button><button data-go="info">How it works</button><button data-go="about">Creator</button><a href="demo-preview.html">Demo ↗</a></div>
@@ -457,7 +457,7 @@ function signIn(g,asBgmi=false){
  <p>I’m a BCA student at Siksha ‘O’ Anusandhan and a former competitive player. I built Esports Tournament Hub to make running esports tournaments simple.</p>
  <p>Built with JavaScript, Firebase Authentication, Firestore and Canvas. The auction shares one countdown deadline across screens, and the bracket advances winners from recorded map scores.</p>
  <div id="contact">${links}</div></section>
- <footer>IKARIX · Built by Digdarsak Panda <span>Independent community project. Unaffiliated with Riot Games or KRAFTON.</span></footer></div>
+ <footer>Esports Tournament Hub · Built by Digdarsak Panda <span>Independent community project. Unaffiliated with Riot Games or KRAFTON.</span></footer></div>
  ${user?'':'<dialog id="login" aria-label="Account access"><button id="dismiss" aria-label="Close">×</button><div id="auth"><div id="pS"></div><div id="pR"></div></div></dialog>'}</div>`);
  shell.firstElementChild.remove();
  const closeNav=()=>{$("ixmenu").classList.remove("expanded");$("hamb").setAttribute("aria-expanded","false")};

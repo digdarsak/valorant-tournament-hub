@@ -113,3 +113,13 @@ body:has(#shell>.ix)::before,body:has(#shell>.ix)::after{display:none}
 @media(max-width:600px){
  #shell .ix.val .ixhero{background-position:69% top;background-size:100% 222px,cover,auto 220px}
 }
+#shell .ix .brand{font-size:clamp(21px,2vw,30px);text-transform:uppercase;letter-spacing:.35px;line-height:1;text-align:left}
+#shell .ix .brand img{flex:none}
+@media(max-width:1000px){
+ #shell .ix .brand span{max-width:7em}
+}
+@media(max-width:480px){
+ #shell .ix .ixnav .bound{gap:9px}
+ #shell .ix .brand{font-size:clamp(16px,4.9vw,21px)}
+ #shell .ix #prof{white-space:nowrap;padding:7px 9px}
+}
