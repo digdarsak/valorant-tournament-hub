@@ -438,23 +438,23 @@ function signIn(g,asBgmi=false){
  <nav class="ixnav"><div class="bound"><button class="brand" data-go="top">${brand}</button>
  <div id="ixmenu"><button data-go="top">Home</button><button data-go="rotation">${v?'Maps':'Games'}</button><button data-go="info">How it works</button><button data-go="about">Creator</button><a href="demo-preview.html">Demo ↗</a></div>
  <button id="prof">${user?'Profile':'Sign in'} <span aria-hidden="true">↗</span></button><button id="hamb" aria-label="Menu" aria-expanded="false" aria-controls="ixmenu">☰</button></div></nav>
- <div class="hero ixhero"><div class="bound"><p class="kicker">${v?'Valorant tournament system':'Competitive gaming platform'}</p>
- <h1>${v?'VALORANT <em>HUB</em>':'ESPORTS<br>TOURNAMENT <em>HUB</em>'}</h1>
- <p class="lead">${v?'Build your squad, veto maps and follow the bracket through the grand final.':'Live player auctions, map vetoes and tournament brackets for Valorant and BGMI.'}</p>
+ <div class="hero ixhero"><div class="bound"><p class="kicker">${v?'Valorant tournament system':'Esports tournament system'}</p>
+ <h1>${v?'VALORANT <em>HUB</em>':'WANT TO START A<br><em>TOURNAMENT?</em>'}</h1>
+ <p class="lead">${v?'Register your teams, toss the coin, veto the maps and watch the bracket move winners forward.':'One place for Valorant and BGMI tournaments. Pick your game, join a squad and compete for the title.'}</p>
  <div class="actions">${v&&canHost()?'<button id="vt" class="primary">Tournaments →</button><button id="va">Player auction</button>':`<button class="primary" data-go="rotation">${v?'Explore maps':'Explore games'} <span>↓</span></button><button data-go="info"><i class="playmark"></i>Try demo</button>`}</div>
  ${v&&!canHost()?'<small>Hosting is private. Players and team owners can join through event links.</small><div hidden><button disabled id="vt">Tournaments</button><button disabled id="va">Player auction</button></div>':''}
  </div></div>
  <div class="bound">
  <section id="rotation"><h2>${v?'Maps in rotation':'Choose your game'}</h2>
  ${v?`<div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent,#070910e8),url('${images[n]||""}')">${n}</div>`).join('')}</div>`:
- `<div class="options"><button id="gv"><strong>VALORANT</strong><span>Map veto · Brackets · Auction</span><b>Open hub →</b></button><button id="gb"><strong>BGMI</strong><span>PUBG Mobile · Standings · Auction</span><b>Open hub →</b></button></div>`}
+ `<div class="options"><button id="gv"><strong>VALORANT</strong><span>Brackets, coin toss, map veto and player auction.</span><b>Open hub →</b></button><button id="gb"><strong>BGMI</strong><span>PUBG Mobile points table and player auction.</span><b>Open hub →</b></button></div>`}
  </section>
  ${v?'<div class="stats"><div><b>'+ALL_MAPS.length+'</b>Maps supported</div><div><b>32</b>Teams maximum</div><div><b>BO3 · BO5</b>Series formats</div></div>':''}
- <section id="info"><h2>How it works</h2><div class="cards">${[['Join an event','Use the organiser’s link to register as a player or team owner. Hosting is currently private.'],['Draft a squad','Team owners bid with virtual points. Spectators follow the auction on the big screen.'],['Run the matches','Choose maps and record series results in Valorant, or track placements and finishes in BGMI.']].map(([h,x])=>`<article><h3>${h}</h3><p>${x}</p></article>`).join('')}</div>
+ <section id="info"><h2>How it works</h2><div class="cards">${[['Register your team','Hosting is currently private. Use the organiser’s link to join as a player or team owner.'],['Build your squad','Bid with virtual points in the player auction and follow every pick on the big screen.'],['Crown a champion',v?'Toss the coin, veto maps and play each series. Record the results and the bracket updates itself.':'Follow the Valorant bracket or check the BGMI points table after every match.']].map(([h,x])=>`<article><h3>${h}</h3><p>${x}</p></article>`).join('')}</div>
  <div class="lab"><div><h3>Try a Valorant bracket</h3><p>Pick a winner in each semifinal, then play out the final. These sample results stay here.</p><button id="againDemo">Reset bracket</button></div><div id="practice"></div></div>
  <a class="tour" href="demo-preview.html">See the BGMI walkthrough from auction to standings ↗</a></section>
- <section id="about"><h2>Meet the creator</h2><h3>Digdarsak Panda <span>/ IKARIX</span></h3>
- <p>I’m a BCA student at Siksha ‘O’ Anusandhan and a former competitive player. I built this hub to connect the parts of a tournament that usually live in separate tools, from drafting squads to publishing the final results.</p>
+ <section id="about"><h2>About me</h2><h3>Digdarsak Panda <span>/ IKARIX</span></h3>
+ <p>I’m a BCA student at Siksha ‘O’ Anusandhan and a former competitive player. I built Esports Tournament Hub to make running esports tournaments simple.</p>
  <p>Built with JavaScript, Firebase Authentication, Firestore and Canvas. The auction shares one countdown deadline across screens, and the bracket advances winners from recorded map scores.</p>
  <div id="contact">${links}</div></section>
  <footer>IKARIX · Built by Digdarsak Panda <span>Independent community project. Unaffiliated with Riot Games or KRAFTON.</span></footer></div>
