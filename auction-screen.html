@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+// Keep existing invitations, auction links and screen parameters intact.
+if(location.hostname==="digdarsak.github.io" && location.pathname.startsWith("/valorant-tournament-hub/")){
+ location.replace("/esports-tournament-hub/auction-screen.html"+location.search+location.hash)
+}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live auction screen | Esports Tournament Hub</title>

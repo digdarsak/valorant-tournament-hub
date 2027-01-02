@@ -1,16 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+// Keep existing invitations, auction links and screen parameters intact.
+if(location.hostname==="digdarsak.github.io" && location.pathname.startsWith("/valorant-tournament-hub/")){
+ location.replace("/esports-tournament-hub/"+location.search+location.hash)
+}
+</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Esports Tournament Hub</title>
+<link rel="canonical" href="https://digdarsak.github.io/esports-tournament-hub/">
 <meta name="description" content="Explore Valorant brackets, live player auctions and BGMI standings. Try an interactive bracket or follow the full demo by Digdarsak Panda.">
 <meta name="author" content="Digdarsak Panda">
 <meta name="theme-color" content="#0b0b10">
 <meta property="og:title" content="Esports Tournament Hub">
 <meta property="og:description" content="From the first auction bid to the grand final. Try a sample bracket and explore a complete BGMI event.">
 <meta property="og:image" content="https://digdarsak.github.io/valorant-tournament-hub/identity/arena.webp">
-<link rel="icon" href="identity/mark.svg?v=3">
-<link rel="stylesheet" href="identity/hub.css?v=3">
+<link rel="icon" href="/valorant-tournament-hub/identity/mark.svg?v=3">
+<link rel="stylesheet" href="/esports-tournament-hub/identity/hub.css?v=4">
 <script>
 // Old public screen links continue to work with the independent read-only page.
 (()=>{const q=new URLSearchParams(location.search);if(q.get("screen")){document.documentElement.style.visibility="hidden";const u=new URL("auction-screen.html",location.href);u.search=q.toString();location.replace(u.href)}})();
@@ -433,7 +440,7 @@ function alert(msg){sure(msg,true)}
 function signIn(g,asBgmi=false){
  t=null;const v=g===true;if(v)game="v";mark(asBgmi?"bgmi":v?"val":"home");
  const links='<a href="https://github.com/digdarsak/valorant-tournament-hub">Source code ↗</a><a href="https://www.linkedin.com/in/digdarsak-panda-668038372">LinkedIn ↗</a><a href="https://instagram.com/ikarix_og">Instagram ↗</a><a href="mailto:digdarsakpanda@gmail.com">Email ↗</a>';
- const brand='<img src="identity/mark.svg?v=3" alt="" width="38" height="36"><span>Esports Tournament Hub</span>';
+ const brand='<img src="/valorant-tournament-hub/identity/mark.svg?v=3" alt="" width="38" height="36"><span>Esports Tournament Hub</span>';
  show(`<div class="ix ${v?'val':''}" id="top">
  <nav class="ixnav"><div class="bound"><button class="brand" data-go="top">${brand}</button>
  <div id="ixmenu"><button data-go="top">Home</button><button data-go="rotation">${v?'Maps':'Games'}</button><button data-go="info">How it works</button><button data-go="about">Creator</button><a href="demo-preview.html">Demo ↗</a></div>
@@ -447,7 +454,7 @@ function signIn(g,asBgmi=false){
  <div class="bound">
  <section id="rotation"><h2>${v?'Maps in rotation':'Choose your game'}</h2>
  ${v?`<div class="tiles">${CURRENT_POOL.map(n=>`<div class="tile" style="background-image:linear-gradient(transparent,#070910e8),url('${images[n]||""}')">${n}</div>`).join('')}</div>`:
- `<div class="options"><button id="gv"><strong>VALORANT</strong><span>Brackets, coin toss, map veto and player auction.</span><b>Open hub →</b></button><button id="gb"><strong>BGMI</strong><span>PUBG Mobile points table and player auction.</span><b>Open hub →</b></button></div>`}
+ `<div class="options"><button id="gv"><strong>VALORANT</strong><span>Brackets, coin toss, map veto and player auction.</span><b>Open hub →</b></button><button id="gb"><strong>BGMI</strong><span>PUBG Mobile points table and player auction.</span><b>Open hub →</b></button><div class="upcoming"><strong>FREE FIRE</strong><b>Coming soon</b></div></div>`}
  </section>
  ${v?'<div class="stats"><div><b>'+ALL_MAPS.length+'</b>Maps supported</div><div><b>32</b>Teams maximum</div><div><b>BO3 · BO5</b>Series formats</div></div>':''}
  <section id="info"><h2>How it works</h2><div class="cards">${[['Register your team','Hosting is currently private. Use the organiser’s link to join as a player or team owner.'],['Build your squad','Bid with virtual points in the player auction and follow every pick on the big screen.'],['Crown a champion',v?'Toss the coin, veto maps and play each series. Record the results and the bracket updates itself.':'Follow the Valorant bracket or check the BGMI points table after every match.']].map(([h,x])=>`<article><h3>${h}</h3><p>${x}</p></article>`).join('')}</div>
@@ -457,7 +464,7 @@ function signIn(g,asBgmi=false){
  <p>I’m a BCA student at Siksha ‘O’ Anusandhan and a former competitive player. I built Esports Tournament Hub to make running esports tournaments simple.</p>
  <p>Built with JavaScript, Firebase Authentication, Firestore and Canvas. The auction shares one countdown deadline across screens, and the bracket advances winners from recorded map scores.</p>
  <div id="contact">${links}</div></section>
- <footer>Esports Tournament Hub · Built by Digdarsak Panda <span>Independent community project. Unaffiliated with Riot Games or KRAFTON.</span></footer></div>
+ <footer>Esports Tournament Hub · Built by Digdarsak Panda <span>Independent community project. Unaffiliated with Riot Games, KRAFTON or Garena.</span></footer></div>
  ${user?'':'<dialog id="login" aria-label="Account access"><button id="dismiss" aria-label="Close">×</button><div id="auth"><div id="pS"></div><div id="pR"></div></div></dialog>'}</div>`);
  shell.firstElementChild.remove();
  const closeNav=()=>{$("ixmenu").classList.remove("expanded");$("hamb").setAttribute("aria-expanded","false")};
@@ -498,7 +505,7 @@ function bgmi(){signIn(true,true);game="b";window.onart=null;document.body.class
   Miramar:"https://wallpaper.dog/large/10835621.png",
   Rondo:"https://cdn2.unrealengine.com/pubg-battlegrounds-rondo-map-3-2048x1152-b57351b0e31c.jpg"
  };
- q(".tiles").innerHTML=BMAPS.map((m,i)=>`<div class="tile bgmi-map-tile" style="background-image:linear-gradient(0deg,#050912e8 0%,#05091222 48%,transparent 75%),url('${mapArt[m]}'),url('map-art/${m.toLowerCase()}.webp'),linear-gradient(135deg,${["#3f6b3f","#9a6b32","#7a3550"][i]},#0b111b)">${m}</div>`).join("");
+ q(".tiles").innerHTML=BMAPS.map((m,i)=>`<div class="tile bgmi-map-tile" style="background-image:linear-gradient(0deg,#050912e8 0%,#05091222 48%,transparent 75%),url('${mapArt[m]}'),url('/valorant-tournament-hub/map-art/${m.toLowerCase()}.webp'),linear-gradient(135deg,${["#3f6b3f","#9a6b32","#7a3550"][i]},#0b111b)">${m}</div>`).join("");
  on("vt",()=>{blist();toTop()});on("va",()=>{vauction("b");toTop()})}
 function bshow(title,html){show('<div class="topbar"><button id="games">← BGMI HOME</button><button id="prof">👤 PROFILE</button></div>'+html);
  shell.querySelector("h1").textContent=title;shell.prepend(shell.querySelector(".topbar"));document.body.classList.add("bgmibg");on("games",goHub);on("prof",profile)}
@@ -1378,9 +1385,9 @@ body.bgmibg::before{background:linear-gradient(#05070d80,#05070dcc),url("https:/
 #shell .vm button:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.8)}
 </style>
 <style>
-@font-face{font-family:"Hub Poster";src:url("poster-fonts/barlow-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
-@font-face{font-family:"Hub Poster";src:url("poster-fonts/barlow-bold-italic.ttf") format("truetype");font-style:italic;font-weight:700;font-display:swap}
-@font-face{font-family:"Hub Body";src:url("poster-fonts/space-grotesk-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"Hub Poster";src:url("/valorant-tournament-hub/poster-fonts/barlow-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"Hub Poster";src:url("/valorant-tournament-hub/poster-fonts/barlow-bold-italic.ttf") format("truetype");font-style:italic;font-weight:700;font-display:swap}
+@font-face{font-family:"Hub Body";src:url("/valorant-tournament-hub/poster-fonts/space-grotesk-bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
 #shell .poster-labels{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;text-align:left;margin:12px 0}
 #shell .poster-labels label{font-size:13px;color:#d8e2f1;font-weight:700}
 #shell .poster-labels button{margin-bottom:5px}

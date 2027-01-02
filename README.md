@@ -2,7 +2,7 @@
 
 A browser-based tournament manager by [Digdarsak Panda](https://github.com/digdarsak). It takes a roster from registration through a live points auction to a Valorant bracket or BGMI standings.
 
-[Explore the hub](https://digdarsak.github.io/valorant-tournament-hub/) · [Follow the BGMI demo](https://digdarsak.github.io/valorant-tournament-hub/demo-preview.html)
+[Explore the hub](https://digdarsak.github.io/esports-tournament-hub/) · [Follow the BGMI demo](https://digdarsak.github.io/esports-tournament-hub/demo-preview.html)
 
 ![Esports Tournament Hub](identity/arena.webp)
 
@@ -20,6 +20,10 @@ A browser-based tournament manager by [Digdarsak Panda](https://github.com/digda
 | Handle delayed profile loads | The bid and clock can render before player details. The screen ignores callbacks from earlier player subscriptions. |
 | Advance a tournament | Match inputs come from seeded slots or the winners and losers of previous matches. The engine supports byes, upper and lower brackets, map vetoes and best-of-three or best-of-five series. |
 | Publish results quickly | The BGMI standings and the portrait PNG share one scoring function. Canvas draws a 1080 × 1350 image with local fonts and uploaded logos. |
+
+## Hosting
+
+The live pages are in the [esports-tournament-hub folder](https://github.com/digdarsak/digdarsak.github.io/tree/main/esports-tournament-hub) on the account site. This project still serves the shared artwork, map images, poster fonts and walkthrough data. Keep its Pages deployment enabled so existing links redirect and those files remain available. Free Fire is listed as coming soon.
 
 ## Running and testing
 
